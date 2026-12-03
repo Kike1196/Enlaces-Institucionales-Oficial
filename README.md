@@ -1,5 +1,189 @@
 # Enlaces Institucionales ITS
 
+Portal institucional del Instituto Tecnológico de Saltillo para gestionar los
+procesos de Incubadora de Empresas, InnovaTec, Vinculación y Eventos.
+
+**Aplicación:** https://incubadora-tec.onrender.com
+
+## Funcionalidades
+
+- Gestión de proyectos, registros de ingreso, avances y documentos.
+- Ruta emprendedora y seguimiento de proyectos de incubación.
+- Módulos de coordinación, asesoría e InnovaTec.
+- Administración de eventos, inscripciones y comprobantes.
+- Boletín institucional, noticias y galerías.
+- Reportes y constancias de asistencia.
+
+El portal distingue las funciones de coordinación, emprendedores y usuarios
+externos. Los permisos se verifican en el backend. Los cobros reales requieren
+integrar y configurar un proveedor de pagos; los pagos de prueba no realizan
+cargos.
+
+## Tecnologías
+
+- **Frontend:** React y Vite.
+- **Backend:** FastAPI, SQLAlchemy y Alembic.
+- **Base de datos:** PostgreSQL, con Neon para producción.
+- **Despliegue:** Render; la API y el sitio se sirven desde el mismo origen.
+- **Archivos:** los documentos e imágenes se almacenan en PostgreSQL.
+
+## Desarrollo local
+
+Requisitos: Docker Desktop con Compose. También puedes ejecutar frontend,
+backend y PostgreSQL por separado.
+
+Desde la raíz del proyecto:
+
+```powershell
+docker compose up -d --build
+docker compose exec backend python -m app.seed_demo --apply
+
+Direcciones locales:
+
+Portal: http://localhost:5173
+API: http://localhost:8000
+Salud del servicio: http://localhost:8000/health
+PostgreSQL: 127.0.0.1:5433
+La carga de datos demo es opcional. Consulta Datos demo
+para ver los escenarios y cuentas disponibles.
+
+Configuración
+Usa backend/.env.example como referencia para las
+variables del backend. Configura como mínimo DATABASE_URL y JWT_SECRET.
+En producción, utiliza los valores de Neon y un secreto aleatorio, almacenados
+en la configuración privada del servicio.
+
+Para ejecutar el frontend y el backend por separado, configura
+VITE_API_URL=http://localhost:8000 en frontend/.env. En producción, el
+frontend utiliza /api.
+
+Nunca guardes credenciales en el repositorio ni en variables VITE_*, porque
+estas últimas pueden quedar expuestas en el navegador.
+
+Pruebas y compilación
+npm test --prefix frontend
+npm run build --prefix frontend
+docker compose exec -T backend python -m unittest discover -s tests -v
+
+Las pruebas HTTP de backend requieren PostgreSQL. Consulta
+Uso local para el recorrido de prueba y los comandos de
+operación.
+
+Despliegue
+Render está conectado a la rama main y despliega los cambios publicados en
+esa rama. Antes de liberar una versión, verifica que DATABASE_URL apunte a
+la base correcta y que las migraciones de Alembic estén aplicadas.
+
+Documentación
+Uso local
+Datos demo
+Administración
+Documentos y anexos
+Boletín
+Módulos de Incubadora
+Organización por actores
+Marca y licencias
+Consulta las notas de atribución de la marca
+Las pruebas HTTP de backend requieren PostgreSQL. Consulta
+Uso local para el recorrido de prueba y los comandos de
+operación.
+
+Despliegue
+Render está conectado a la rama main y despliega los cambios publicados en
+esa rama. Antes de liberar una versión, verifica que DATABASE_URL apunte a
+la base correcta y que las migraciones de Alembic estén aplicadas.
+
+Documentación
+Uso local
+Datos demo
+Administración
+Documentos y anexos
+Boletín
+Módulos de Incubadora
+Organización por actores
+Marca y licencias
+Consulta las notas de atribución de la marca
+Las pruebas HTTP de backend requieren PostgreSQL. Consulta
+Uso local para el recorrido de prueba y los comandos de
+operación.
+
+Despliegue
+Render está conectado a la rama main y despliega los cambios publicados en
+esa rama. Antes de liberar una versión, verifica que DATABASE_URL apunte a
+la base correcta y que las migraciones de Alembic estén aplicadas.
+
+Documentación
+Uso local
+Datos demo
+Administración
+Documentos y anexos
+Boletín
+Módulos de Incubadora
+Organización por actores
+Marca y licencias
+Consulta las notas de atribución de la marca
+Las pruebas HTTP de backend requieren PostgreSQL. Consulta
+Uso local para el recorrido de prueba y los comandos de
+operación.
+
+Despliegue
+Render está conectado a la rama main y despliega los cambios publicados en
+esa rama. Antes de liberar una versión, verifica que DATABASE_URL apunte a
+la base correcta y que las migraciones de Alembic estén aplicadas.
+
+Documentación
+Uso local
+Datos demo
+Administración
+Documentos y anexos
+Boletín
+Módulos de Incubadora
+Organización por actores
+Marca y licencias
+Consulta las notas de atribución de la marca
+Las pruebas HTTP de backend requieren PostgreSQL. Consulta
+Uso local para el recorrido de prueba y los comandos de
+operación.
+
+Despliegue
+Render está conectado a la rama main y despliega los cambios publicados en
+esa rama. Antes de liberar una versión, verifica que DATABASE_URL apunte a
+la base correcta y que las migraciones de Alembic estén aplicadas.
+
+Documentación
+Uso local
+Datos demo
+Administración
+Documentos y anexos
+Boletín
+Módulos de Incubadora
+Organización por actores
+Marca y licencias
+Consulta las notas de atribución de la marca
+Las pruebas HTTP de backend requieren PostgreSQL. Consulta
+Uso local para el recorrido de prueba y los comandos de
+operación.
+
+Despliegue
+Render está conectado a la rama main y despliega los cambios publicados en
+esa rama. Antes de liberar una versión, verifica que DATABASE_URL apunte a
+la base correcta y que las migraciones de Alembic estén aplicadas.
+
+Documentación
+Uso local
+Datos demo
+Administración
+Documentos y anexos
+Boletín
+Módulos de Incubadora
+Organización por actores
+Marca y licencias
+Consulta las notas de atribución de la marca
+y las licencias de fuentes en frontend/public/fonts/.
+```
+
+# Enlaces Institucionales ITS
+
 Portal institucional para los procesos de Incubadora de Empresas, InnovaTec,
 Vinculación y Eventos del Instituto Tecnológico de Saltillo.
 
