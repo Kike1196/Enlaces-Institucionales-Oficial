@@ -15,7 +15,6 @@ from app.modules.incubadora import workflow as incubation_workflow
 from app.modules.encuestas import routes as surveys
 from app.modules.difusion import routes as outreach
 from app.modules.gobierno import routes as governance
-from botocore.exceptions import BotoCoreError, ClientError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 import logging
@@ -76,12 +75,6 @@ async def response_headers(request, call_next):
     if not request.url.path.startswith("/public/"):
         response.headers["Cache-Control"] = "no-store"
     return response
-
-
-@app.exception_handler(BotoCoreError)
-@app.exception_handler(ClientError)
-async def storage_error(request, exc):
-    return JSONResponse(status_code=503, content={"detail": "El almacenamiento de documentos no está disponible. Inténtalo de nuevo."})
 
 
 @app.exception_handler(IntegrityError)

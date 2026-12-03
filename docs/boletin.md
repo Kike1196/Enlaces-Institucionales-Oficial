@@ -1,11 +1,7 @@
 # Boletín público
 
-Publicado y verificado en AWS el 6 de octubre de 2026. La migración
-`295fe31b7422` está aplicada en RDS y el servicio utiliza la imagen
-`release-20261006-a9bddb4`. La verificación HTTPS confirmó permisos,
-borradores ocultos, programación, caducidad, agenda pública y galerías.
-La revisión visual posterior verificó lectura completa, búsqueda y diseño
-adaptable en el sitio publicado.
+El boletín muestra noticias, convocatorias, avisos y próximos eventos
+publicados por coordinación.
 
 La portada da prioridad al boletín de noticias, convocatorias, avisos y próximos eventos. No enlaza a demostraciones y las rutas de vista previa no están habilitadas en la aplicación pública; únicamente se habilitan expresamente en las comprobaciones de interfaces.
 
@@ -45,24 +41,25 @@ limita sus dimensiones a 3200 píxeles conservando las proporciones.
 La portada y el catálogo de eventos muestran las galerías con un visor
 para ver los flyers completos. Los archivos PDF no forman parte de esta galería.
 
-AWS usa el bucket S3 privado y cifrado existente; los archivos se sirven por
-la API. Un borrador, una noticia vencida o un evento no vigente no expone
-imágenes en la ruta pública. Coordinación puede consultar sus borradores
-autenticándose; el portal autenticado conserva las imágenes de eventos.
-La eliminación retira el registro y solicita borrado lógico en S3; el
-versionado del bucket conserva versiones anteriores según su configuración.
-Cada imagen añade almacenamiento y peticiones S3 al uso existente, sin crear
-otro servicio. En desarrollo local los archivos se guardan en PostgreSQL.
+Las imágenes se guardan en PostgreSQL y se sirven por la API. Un borrador,
+una noticia vencida o un evento no vigente no expone imágenes en la ruta
+pública. Coordinación puede consultar sus borradores autenticándose; el portal
+autenticado conserva las imágenes de eventos. Al retirar una imagen se elimina
+su registro y contenido asociado.
 
-La migración `295fe31b7422` crea la tabla de galerías y depende de
-`184ed20a6311`; aplicarla antes de publicar el frontend actualizado.
+La tabla de galerías forma parte del esquema gestionado por Alembic. En
+instalaciones existentes, aplicar las migraciones antes de actualizar la
+aplicación.
 
 ## Contenido inicial del boletín
 
-La migración `184ed20a6311` incorpora tres artículos informativos sobre servicios existentes del portal, publicados el 6 de octubre de 2026 y vigentes hasta el 6 de noviembre. No anuncian talleres o convocatorias sin confirmar. Coordinación puede sustituirlos o retirarlos con el editor. No se crean eventos de ejemplo en la base de datos.
+El boletín puede mostrar artículos informativos configurados por coordinación.
+Evita publicar talleres o convocatorias hasta que su contenido esté confirmado.
 
 Esta sección es un boletín web; no envía correos ni ofrece una suscripción por email.
 
 ## Instalación
 
-Aplicar `alembic upgrade head` antes de servir el frontend actualizado. La migración depende de `073dc19b5210`. Los endpoints `/admin/publications` requieren una cuenta de coordinación; el endpoint público no requiere autenticación.
+Aplicar `alembic upgrade head` antes de iniciar una versión que incluya cambios
+de esquema. Los endpoints administrativos requieren una cuenta de coordinación;
+la consulta del boletín público no requiere autenticación.

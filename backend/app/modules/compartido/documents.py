@@ -18,7 +18,7 @@ router = APIRouter(prefix="/portal", tags=["documentos"])
 
 
 def create_document(db, project, user, name, content, media_type, previous=None):
-    stored = store_bytes(db, content, media_type, f"projects/{project.id}")
+    stored = store_bytes(content)
     doc = Documento(id=uuid4(), proyecto_id=project.id, subido_por_id=user.id,
                     nombre=name, tipo=media_type, bucket=stored["bucket"], clave_archivo=stored["key"],
                     contenido=stored["content"], estatus="Pendiente", observaciones="", vigente=True,

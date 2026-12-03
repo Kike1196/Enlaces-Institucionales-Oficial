@@ -11,7 +11,7 @@ los valores de los roles y las URL existentes se conservan.
 | Externos | `src/modules/externos/` | `app/modules/externos/` | Solicitud de ingreso y participación en eventos |
 | Autenticación | `src/modules/autenticacion/` | `app/modules/autenticacion/`, `app/auth/` | Registro de cuentas, inicio de sesión y autorización |
 | Público | `src/modules/publico/` | — | Página de presentación |
-| Innovación | `src/modules/innovacion/` | `app/modules/compartido/` | Propuestas de estudiantes y revisión de coordinación |
+| Innovación | `src/modules/innovacion/` | `app/modules/innovacion/` | Propuestas de estudiantes y revisión de coordinación |
 | Compartido | `src/shared/` | `app/modules/compartido/` | Procesos y componentes utilizados por varios actores |
 
 ## Frontend

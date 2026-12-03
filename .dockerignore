@@ -1,11 +1,9 @@
 .git
 .local
-.aws
 .agents
 .codex
 **/.env
 **/.env.*
-**/.aws*
 **/node_modules
 **/dist
 **/venv

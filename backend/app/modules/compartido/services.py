@@ -64,7 +64,7 @@ def today():
 
 
 def has_started(day, hour):
-    """All portal schedules use the institution's time zone, including AWS."""
+    """All portal schedules use the institution's time zone."""
     return datetime.combine(day, hour, ZoneInfo("America/Mexico_City")) <= datetime.now(ZoneInfo("America/Mexico_City"))
 
 

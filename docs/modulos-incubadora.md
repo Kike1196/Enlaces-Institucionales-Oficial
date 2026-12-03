@@ -64,17 +64,10 @@ docker compose exec -T frontend npm run build
 Las pruebas HTTP crean y eliminan una base PostgreSQL temporal. No requieren
 credenciales de usuarios reales ni modifican la base de desarrollo.
 
-La verificación local del 6 de octubre de 2026 incluye 21 pruebas de backend,
-pruebas de horarios, borradores y teléfonos, 53 páginas y 49 enlaces de interfaz,
-controles de propuestas y asistencia, y compilación de producción. Las constancias
-PDF se renderizan y revisan con nombres normales, largos y caracteres especiales.
-La imagen final de producción también pasó las 21 pruebas de backend. La
-validación de estos cambios en AWS pasó el 6 de octubre de 2026 mediante
-`./scripts/verify-aws.ps1 -PortalFlow`: RDS con TLS, identidad del rol ECS,
-S3 cifrado, flujos del portal, Innovación, asistencia y constancias privadas.
-La revisión interactiva en navegador sigue pendiente; la conexión al navegador
-falló durante la sesión de implementación. Las comprobaciones de interfaz son
-de renderizado y HTTP, no de interacción con clics en un navegador.
+Las pruebas de backend cubren permisos, persistencia, pagos de prueba,
+documentos, asistencia y constancias. La compilación de producción verifica
+la integración del frontend y el backend. Las comprobaciones automatizadas de
+interfaz no sustituyen una revisión manual en navegador.
 
 Antes de ejecutar esta versión en un entorno existente, instalar las dependencias
 actualizadas del backend y ejecutar `alembic upgrade head`. La migración
@@ -87,12 +80,3 @@ combinada; ejecutar `python production_start.py migrate` aplica las migraciones
 pendientes sin iniciar el servidor. Para una actualización temporal en Render
 sin Shell, el comando de inicio `python production_start.py migrate-and-start`
 ejecuta primero las migraciones y después inicia la aplicación.
-
-Para comprobar el despliegue, `./scripts/verify-aws.ps1 -PortalFlow` prueba por HTTPS
-cuentas temporales, registro, documentos privados, avances, tareas, eventos
-gratuitos, cupos, cancelaciones, tutorias y el ciclo de rechazo, correccion y
-admision de una solicitud externa. Incluye el ciclo de revisión y correcciones
-de Innovación, el avance de etapas, asistencia y constancias PDF con permisos.
-También comprueba TLS con RDS, la identidad ECS y cifrado AES256 en S3, y que el
-servidor rechace pagos simulados en AWS. Limpia sus registros SQL y borra logicamente sus objetos S3;
-el versionado puede conservar versiones anteriores. Ejecutar deliberadamente.

@@ -98,7 +98,7 @@ def state(db: Session = Depends(get_db), user: Usuario = Depends(get_current_use
     members = db.scalars(select(IntegranteProyecto).where(IntegranteProyecto.proyecto_id.in_(pids))).all()
     documents = db.scalars(select(Documento).options(defer(Documento.contenido)).where(Documento.proyecto_id.in_(pids))).all()
     # Solo incluir metadatos; los archivos se descargan con autorización independiente.
-    file_ids = set(db.scalars(select(Documento.id).where(Documento.proyecto_id.in_(pids), or_(Documento.contenido.is_not(None), Documento.clave_archivo.startswith("expedientes/")))).all())
+    file_ids = set(db.scalars(select(Documento.id).where(Documento.proyecto_id.in_(pids), Documento.contenido.is_not(None))).all())
     users_query = select(Usuario)
     visible = {user.id, *(p.usuario_id for p in projects), *(m.usuario_id for m in members)}
     if not admin(user):
@@ -299,7 +299,7 @@ def download_payment_receipt(key: UUID, db: Session = Depends(get_db), user: Usu
     if not payment.comprobante_contenido:
         fail("Este pago aún no tiene comprobante.", 404)
     return Response(
-        content=read_bytes("postgres-local", str(payment.id), payment.comprobante_contenido),
+        content=read_bytes(payment.comprobante_contenido),
         media_type=payment.comprobante_tipo,
         headers={
             "Content-Disposition": "inline",
@@ -433,9 +433,9 @@ def event_certificate(key: UUID, db: Session = Depends(get_db), user: Usuario = 
 def document(key: UUID, db: Session = Depends(get_db), user: Usuario = Depends(get_current_user)):
     doc = record(db, Documento, key)
     project_access(db, user, doc.proyecto_id)
-    if doc.contenido is None and not doc.clave_archivo.startswith("expedientes/"):
+    if doc.contenido is None:
         fail("Este registro de ejemplo no tiene archivo adjunto.", 404)
-    return download_response(read_bytes(doc.bucket, doc.clave_archivo, doc.contenido), doc.tipo, doc.nombre)
+    return download_response(read_bytes(doc.contenido), doc.tipo, doc.nombre)
 
 
 
@@ -449,7 +449,9 @@ def registration_file(key: UUID, file_key: str, db: Session = Depends(get_db), u
     item = row.archivos.get(file_key)
     if not item:
         fail("Anexo no encontrado.", 404)
-    content = base64.b64decode(item["data"]) if "data" in item else read_bytes(item["bucket"], item["key"])
+    if "data" not in item:
+        fail("Este anexo de ejemplo no tiene archivo adjunto.", 404)
+    content = base64.b64decode(item["data"], validate=True)
     return download_response(content, item["tipo"], item["name"])
 
 
