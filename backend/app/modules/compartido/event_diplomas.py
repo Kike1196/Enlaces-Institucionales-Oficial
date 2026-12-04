@@ -109,9 +109,9 @@ def build_event_diploma(design, event, student, registration_date):
     return out.getvalue()
 
 
-def confirmed_event_registration(event, participant, registration_date):
+def confirmed_event_registration(event, participant, registration_date, report_data=None):
     registration = Inscripcion(event=event.id, user=participant.id, estatus="Confirmada",
-                                fecha_registro=registration_date)
+                                fecha_registro=registration_date, datos_reporte=report_data)
     design = event.diseno_diploma
     if participant.rol == RolUsuario.estudiante and design and design["activo"]:
         registration.diploma_pdf = build_event_diploma(design, event, participant, registration_date)

@@ -114,7 +114,7 @@ export function PortalProvider({ children }) {
     if (preview) { setData(previous => ({ ...previous, [collection]: previous[collection].filter(row => row.id !== id) })); return true; }
     return (await perform(() => api.delete(`/portal/${collection}/${id}`))) !== null;
   }
-  async function register(eventId, userId, resultado = null) {
+  async function register(eventId, userId, resultado = null, reportData = null) {
     if (preview) {
       const event = data.events.find(e => e.id === eventId);
       const confirmed = resultado !== 'Rechazado';
@@ -124,7 +124,7 @@ export function PortalProvider({ children }) {
       }));
       return { confirmed };
     }
-    return perform(() => api.post(`/portal/events/${eventId}/register`, { resultado }));
+    return perform(() => api.post(`/portal/events/${eventId}/register`, { resultado, datos_reporte: reportData }));
   }
   async function uploadPaymentReceipt(paymentId, file, fechaDeposito) {
     if (preview) { notify('El envío de comprobantes requiere una inscripción real.'); return false; }

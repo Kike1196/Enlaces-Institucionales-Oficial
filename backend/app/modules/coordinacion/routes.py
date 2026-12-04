@@ -2,7 +2,10 @@ from fastapi import APIRouter, Depends
 from app.auth.security import get_current_user, require_role
 from app.models.usuario import RolUsuario
 from app.models import Proyecto, Usuario, Evento, EquipoInnovaTec
-from app.access import department
+from app.access import department, has_department_access
+from app.modules.compartido.documents import download_response
+from app.modules.compartido.services import fail
+from app.modules.coordinacion.event_reports import EXCEL_MIME, EventReportFilters, event_stats, export_event_stats
 from app.database import get_db
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
@@ -36,3 +39,25 @@ def dashboard_resumen(db: Session = Depends(get_db), user: Usuario = Depends(get
         "eventos_activos": db.scalar(events),
         "progreso_promedio": float(db.scalar(select(func.avg(Proyecto.progreso))) or 0),
     }
+
+
+@router.get("/reportes/inscripciones-incubadora")
+def event_registration_stats(
+    filters: EventReportFilters = Depends(),
+    db: Session = Depends(get_db),
+    user: Usuario = Depends(get_current_user),
+):
+    if not has_department_access(db, user, "incubadora"):
+        fail("No tienes acceso a este reporte.", 403)
+    return event_stats(db, filters)
+
+
+@router.get("/reportes/inscripciones-incubadora/excel")
+def event_registration_excel(
+    filters: EventReportFilters = Depends(),
+    db: Session = Depends(get_db),
+    user: Usuario = Depends(get_current_user),
+):
+    if not has_department_access(db, user, "incubadora"):
+        fail("No tienes acceso a este reporte.", 403)
+    return download_response(export_event_stats(db, filters), EXCEL_MIME, "inscripciones-incubadora.xlsx")

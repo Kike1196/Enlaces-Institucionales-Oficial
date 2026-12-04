@@ -115,8 +115,15 @@ class InnovationInput(RequestInput):
     observaciones: str = Field(default="", max_length=5000)
 
 
+class RegistrationReportData(RequestInput):
+    carrera: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    genero: Literal["Femenino", "Masculino", "No binario", "Otro", "Prefiero no decirlo"] | None = None
+    numero_control: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] = ""
+
+
 class RegistrationInput(RequestInput):
     resultado: Literal["Pagado", "Rechazado"] | None = None
+    datos_reporte: RegistrationReportData | None = None
 
 
 class AttendanceInput(RequestInput):

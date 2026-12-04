@@ -91,7 +91,8 @@ class PortalTest(unittest.TestCase):
         paid_key = str(uuid4())
         paid = dict(event, precio=350, banco_pago="Banco de prueba", titular_pago="Incubadora", cuenta_pago="123456")
         self.request("PUT", f"/portal/events/{paid_key}", paid, coordinator)
-        pending = self.request("POST", f"/portal/events/{paid_key}/register", {}, student)
+        paid_report_data = {"carrera": "Diseño para pago", "genero": "Prefiero no decirlo", "numero_control": "0009"}
+        pending = self.request("POST", f"/portal/events/{paid_key}/register", {"datos_reporte": paid_report_data}, student)
         self.assertIsNone(registration_for(paid_key))
         payment_id = pending["payment_id"]
         first_registration = today() - timedelta(days=1)
@@ -112,6 +113,11 @@ class PortalTest(unittest.TestCase):
         paid_registration = registration_for(paid_key)
         self.assertTrue(paid_registration["diploma_disponible"])
         self.assertEqual(paid_registration["fecha_registro"], str(first_registration))
+        report_path = f"/admin/reportes/inscripciones-incubadora?evento={paid_key}&carrera=Diseño+para+pago"
+        from urllib.parse import quote
+        paid_summary = self.request("GET", quote(report_path, safe="/?=&+"), token=coordinator)["resumen"]
+        self.assertEqual(paid_summary[0]["inscripciones"], 1)
+        self.assertEqual(paid_summary[0]["mes"], first_registration.isoformat()[:7])
 
         disabled_key = str(uuid4())
         self.request("PUT", f"/portal/events/{disabled_key}", dict(event, diseno_diploma={**design, "activo": False}), coordinator)
@@ -151,6 +157,76 @@ class PortalTest(unittest.TestCase):
         self.request("POST", download_path, token=coordinator, status=403)
         self.request("POST", download_path, token=innovatec)
         self.assertTrue(self.request("GET", download_path, token=student, binary=True).startswith(b"%PDF"))
+
+    def test_zzz_incubadora_event_report_filters_counts_and_excel(self):
+        from openpyxl import load_workbook
+        from urllib.parse import urlencode
+        from app.models import Inscripcion, PerfilAcceso
+        from app.modules.compartido.services import today
+
+        person = self.create_user("report_event_student")
+        student = self.login("report_event_student@example.com")
+        coordinator = self.login("admin@example.com")
+        form_data = {"carrera": "Ingeniería de prueba", "genero": "Femenino", "numero_control": "00123"}
+        event = {
+            "nombre": "Evento para reportes", "descripcion": "Registro estadístico",
+            "tipo": "Taller", "fecha": str(today() + timedelta(days=3)), "hora": "10:00",
+            "cupo": 15, "precio": 0, "modalidad": "Presencial", "estatus": "Activo",
+        }
+        first, second, legacy, outside = (str(uuid4()) for _ in range(4))
+        for key in (first, second, legacy):
+            self.request("PUT", f"/portal/events/{key}", event, coordinator)
+        for key in (first, second):
+            self.request("POST", f"/portal/events/{key}/register", {"datos_reporte": form_data}, student)
+
+        engine = create_engine(self.url)
+        try:
+            with Session(engine) as db:
+                from app.models import Evento
+                template = db.get(Evento, UUID(first))
+                db.add(Evento(
+                    id=UUID(outside), departamento="innovatec", fecha=template.fecha, hora=template.hora,
+                    **{name: event[name] for name in ("nombre", "descripcion", "tipo", "cupo", "precio", "modalidad", "estatus")},
+                ))
+                organizer = Usuario(nombre="Coordinación externa al reporte", correo="report_other@example.com",
+                                    rol=RolUsuario.admin, password_hash=hash_password("TestPass2026!"))
+                db.add(organizer)
+                db.flush()
+                db.add(PerfilAcceso(usuario_id=organizer.id, perfil="sin_perfil", departamento="innovatec"))
+                db.add(Inscripcion(event=UUID(legacy), user=UUID(person["id"]), estatus="Confirmada"))
+                db.commit()
+        finally:
+            engine.dispose()
+        self.request("POST", f"/portal/events/{outside}/register", {}, student)
+        other_coordinator = self.login("report_other@example.com")
+        root = "/admin/reportes/inscripciones-incubadora"
+        for path in (root, root + "/excel"):
+            self.request("GET", path, token=student, status=403)
+            self.request("GET", path, token=other_coordinator, status=403)
+        saved_rows = self.request("GET", "/portal/state", token=student)["data"]["registrations"]
+        self.assertNotIn("datos_reporte", next(row for row in saved_rows if row["event"] == first))
+
+        query = urlencode({"genero": "Femenino", "carrera": "ingeniería de prueba", "desde": str(today())})
+        data = self.request("GET", f"{root}?{query}", token=coordinator)
+        self.assertIn("Ingeniería de prueba", data["carreras"])
+        self.assertEqual({row["evento_id"] for row in data["resumen"]}, {first, second})
+        self.assertEqual(sum(row["inscripciones"] for row in data["resumen"]), 2)
+        self.assertEqual({row["mes"] for row in data["resumen"]}, {today().isoformat()[:7]})
+        legacy_rows = self.request("GET", f"{root}?evento={legacy}", token=coordinator)["resumen"]
+        self.assertIsNone(legacy_rows[0]["mes"])
+        self.assertEqual(legacy_rows[0]["inscripciones"], 1)
+        self.assertEqual(self.request("GET", f"{root}?evento={outside}", token=coordinator)["resumen"], [])
+        self.request("GET", f"{root}?desde=2026-12-31&hasta=2026-01-01", token=coordinator, status=422)
+
+        sheet = self.request("GET", f"{root}/excel?{query}&evento={first}", token=coordinator, binary=True)
+        book = load_workbook(BytesIO(sheet), read_only=True)
+        try:
+            rows = list(book["Inscripciones"].values)
+            self.assertEqual(rows[1][:4], ("report_event_student", "00123", "Ingeniería de prueba", "Femenino"))
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(list(book["Resumen mensual"].values)[1][3], 1)
+        finally:
+            book.close()
 
     def test_difusion_permissions_versions_visibility_and_manual_sends(self):
         person = self.create_user('outreach_student')

@@ -121,7 +121,7 @@ def encode(value):
 
 def serialized(row):
     return {c.name: encode(getattr(row, c.name)) for c in row.__table__.columns
-            if c.name not in ("password_hash", "contenido", "comprobante_contenido", "auth_version", "diseno_diploma", "diploma_pdf")}
+            if c.name not in ("password_hash", "contenido", "comprobante_contenido", "auth_version", "diseno_diploma", "diploma_pdf", "datos_reporte")}
 
 
 

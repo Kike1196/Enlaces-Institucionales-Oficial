@@ -68,6 +68,7 @@ class Inscripcion(Identified, Base):
     asistencia_fecha = Column(DateTime(timezone=True), nullable=True)
     fecha_registro = Column(Date, nullable=True)
     diploma_pdf = Column(LargeBinary, nullable=True)
+    datos_reporte = Column(JSON(none_as_null=True), nullable=True)
 
 
 class Pago(Identified, Base):
@@ -79,6 +80,7 @@ class Pago(Identified, Base):
     fecha = Column(Date, nullable=False)
     modo = Column(String, nullable=False, default="prueba", server_default="prueba")
     fecha_deposito = Column(Date, nullable=True)
+    datos_reporte = Column(JSON(none_as_null=True), nullable=True)
     comprobante_nombre = Column(String, nullable=True)
     comprobante_tipo = Column(String, nullable=True)
     comprobante_contenido = Column(LargeBinary, nullable=True)

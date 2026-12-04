@@ -129,9 +129,9 @@ def state(db: Session = Depends(get_db), user: Usuario = Depends(get_current_use
             continue
         query = select(model)
         if collection == "payments":
-            query = query.options(defer(Pago.comprobante_contenido))
+            query = query.options(defer(Pago.comprobante_contenido), defer(Pago.datos_reporte))
         elif collection == "registrations":
-            query = query.options(defer(Inscripcion.diploma_pdf))
+            query = query.options(defer(Inscripcion.diploma_pdf), defer(Inscripcion.datos_reporte))
         elif collection == "events":
             query = query.options(defer(Evento.diseno_diploma))
         if admin(user) and user_department in ('incubadora', 'innovatec'):
@@ -239,6 +239,8 @@ def register(key: UUID, payload: RegistrationInput, db: Session = Depends(get_db
     count = db.scalar(select(func.count()).select_from(Inscripcion).where(Inscripcion.event == key, Inscripcion.estatus == "Confirmada"))
     if count >= event.cupo:
         fail("El evento ya no tiene cupo.", 409)
+    report_data = (payload.datos_reporte.model_dump()
+                   if event.departamento == "incubadora" and payload.datos_reporte is not None else None)
     if event.precio > 0:
         if (event.cuenta_pago or '').strip():
             previous = db.scalar(select(Pago).where(
@@ -248,7 +250,11 @@ def register(key: UUID, payload: RegistrationInput, db: Session = Depends(get_db
                 Pago.estatus.in_(("Pendiente de comprobante", "Rechazado")),
             ).with_for_update())
             if previous:
-                return {"confirmed": False, "requires_receipt": True, "payment_id": str(previous.id)}
+                payment_id = str(previous.id)
+                if report_data is not None:
+                    previous.datos_reporte = report_data
+                    db.commit()
+                return {"confirmed": False, "requires_receipt": True, "payment_id": payment_id}
             if db.scalar(select(Pago.id).where(
                 Pago.event == key,
                 Pago.user == user.id,
@@ -263,6 +269,7 @@ def register(key: UUID, payload: RegistrationInput, db: Session = Depends(get_db
                 fecha=today(),
                 estatus="Pendiente de comprobante",
                 modo="deposito",
+                datos_reporte=report_data,
             )
             db.add(payment)
             db.commit()
@@ -275,7 +282,7 @@ def register(key: UUID, payload: RegistrationInput, db: Session = Depends(get_db
         if payload.resultado == "Rechazado":
             db.commit()
             return {"confirmed": False}
-    db.add(confirmed_event_registration(event, user, today()))
+    db.add(confirmed_event_registration(event, user, today(), report_data))
     db.commit()
     return {"confirmed": True}
 
@@ -373,7 +380,7 @@ def review_payment(
             Inscripcion.user == payment.user,
         )):
             participant = record(db, Usuario, payment.user)
-            db.add(confirmed_event_registration(event, participant, payment.fecha))
+            db.add(confirmed_event_registration(event, participant, payment.fecha, payment.datos_reporte))
     payment.estatus = payload.estatus
     payment.observaciones = comment
     payment.revisado_por_id = user.id

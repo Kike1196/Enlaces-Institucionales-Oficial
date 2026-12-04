@@ -5,6 +5,7 @@ import { usePortalRoute } from '../portal/PortalLayout.jsx';
 import { dateLabel, money } from '../portal/data.js';
 import { Form, Empty, Field, Heading, Panel } from '../portal/ui.jsx';
 import { occupied, closed } from './helpers.js';
+import { RegistrationReportFields, registrationReportData } from './RegistrationReportFields.jsx';
 
 export function Checkout() {
   const { id } = useParams();
@@ -25,7 +26,8 @@ export function Checkout() {
     e.preventDefault();
     if (unavailable) return;
     const form = e.currentTarget;
-    const response = await registerEvent(id, userId, manualPayment ? null : result);
+    const reportData = event.departamento === 'incubadora' ? registrationReportData(form) : null;
+    const response = await registerEvent(id, userId, manualPayment ? null : result, reportData);
     if (!response) return;
     if (manualPayment && response.requires_receipt) {
       const file = form.elements.comprobante.files[0];
@@ -89,6 +91,7 @@ export function Checkout() {
                 </Field>
               </>
             )}
+            {event.departamento === 'incubadora' && <RegistrationReportFields />}
             <label className="checkbox-label">
               <input type="checkbox" required />
               Revisé el evento, su fecha y el importe.
