@@ -169,18 +169,22 @@ export function PortalProvider({ children }) {
     }
     return (await perform(() => api.post(`/portal/registrations/${id}/attendance`, { asistio }))) !== null;
   }
-  async function downloadCertificate(registration) {
+  async function reissueDiploma(id) {
+    return (await perform(() => api.post(`/portal/registrations/${id}/diploma`))) !== null;
+  }
+  async function downloadCertificate(registration, type = 'certificate') {
+    const label = type === 'diploma' ? 'diploma' : 'constancia';
     if (preview) { notify('Las constancias se descargan desde el portal con asistencia real confirmada.'); return false; }
     try {
-      const response = await api.get(`/portal/registrations/${registration.id}/certificate`, { responseType: 'blob' });
+      const response = await api.get(`/portal/registrations/${registration.id}/${type}`, { responseType: 'blob' });
       const url = URL.createObjectURL(response.data);
-      const link = document.createElement('a'); link.href = url; link.download = `constancia-${registration.id}.pdf`; link.click();
+      const link = document.createElement('a'); link.href = url; link.download = `${label}-${registration.id}.pdf`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return true;
     } catch (err) {
       let detail;
       try { detail = JSON.parse(await err.response?.data?.text()).detail; } catch { /* Sin cuerpo JSON. */ }
-      setError(typeof detail === 'string' ? detail : 'No se pudo descargar la constancia. Inténtalo de nuevo.');
+      setError(typeof detail === 'string' ? detail : `No se pudo descargar el archivo (${label}). Inténtalo de nuevo.`);
       return false;
     }
   }
@@ -244,6 +248,6 @@ export function PortalProvider({ children }) {
     } catch { setError('No se pudo descargar el anexo.'); }
   }
   return <Context.Provider value={{ data, user, preview, notice, notify, error, busy, loading: loadedFor !== identity,
-    paymentsMode, update, remove, register, uploadPaymentReceipt, reviewPayment, downloadPaymentReceipt, addType, confirmAttendance, downloadCertificate, addMember, downloadFile, downloadRegistration, downloadRegistrationFile, reviewRegistration, uploadDocument, reviewDocument, refresh }}>{children}</Context.Provider>;
+    paymentsMode, update, remove, register, uploadPaymentReceipt, reviewPayment, downloadPaymentReceipt, addType, confirmAttendance, downloadCertificate, reissueDiploma, addMember, downloadFile, downloadRegistration, downloadRegistrationFile, reviewRegistration, uploadDocument, reviewDocument, refresh }}>{children}</Context.Provider>;
 }
 export const usePortal = () => useContext(Context);

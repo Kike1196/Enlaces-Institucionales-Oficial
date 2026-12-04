@@ -13,6 +13,8 @@ class BodyLimitMiddleware:
         limit = 64 * 1024
         if "/initialRegistrations/" in path:
             limit = 30 * 1024 * 1024  # 20 MB of base64 annexes plus registration text.
+        elif scope["method"] == "PUT" and path.startswith("/portal/events/") and path.count("/") == 3:
+            limit = 3 * 1024 * 1024  # Four base64 PNGs plus the event form.
         elif '/encuestas/' in path:
             # 40 bounded text answers/options, including UTF-8 and JSON escapes.
             limit = 1024 * 1024

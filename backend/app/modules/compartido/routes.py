@@ -51,6 +51,7 @@ from app.modules.compartido.services import (
     ROLES,
 )
 from app.modules.compartido.mutations import save_initial_registrations
+from app.modules.incubadora.event_diplomas import build_event_diploma, confirmed_event_registration
 from app.modules.coordinacion.mutations import save_users
 from app.modules.estudiantes.mutations import save_projects
 from app.modules.estudiantes.mutations import save_milestones
@@ -129,6 +130,10 @@ def state(db: Session = Depends(get_db), user: Usuario = Depends(get_current_use
         query = select(model)
         if collection == "payments":
             query = query.options(defer(Pago.comprobante_contenido))
+        elif collection == "registrations":
+            query = query.options(defer(Inscripcion.diploma_pdf))
+        elif collection == "events":
+            query = query.options(defer(Evento.diseno_diploma))
         if admin(user) and user_department in ('incubadora', 'innovatec'):
             if collection == 'events':
                 query = query.where(Evento.departamento == user_department)
@@ -144,7 +149,21 @@ def state(db: Session = Depends(get_db), user: Usuario = Depends(get_current_use
             query = query.where(model.project.in_(pids))
         elif collection in ("registrations", "payments", "appointments", "requests", "innovation", "initialRegistrations") and not admin(user):
             query = query.where(model.user == user.id)
-        result[collection] = [serialized(row) for row in db.scalars(query)]
+        rows = db.scalars(query).all()
+        result[collection] = [serialized(row) for row in rows]
+        if collection == "events" and admin(user):
+            configured = dict(db.execute(select(
+                Evento.id, Evento.diseno_diploma["activo"].as_boolean(),
+            ).where(Evento.id.in_([row.id for row in rows]), Evento.diseno_diploma.is_not(None))).all())
+            for item, row in zip(result[collection], rows):
+                item["tiene_diseno_diploma"] = configured.get(row.id) is not None
+                item["diploma_activo"] = configured.get(row.id) is True
+        if collection == "registrations":
+            issued = set(db.scalars(select(Inscripcion.id).where(
+                Inscripcion.id.in_([row.id for row in rows]), Inscripcion.diploma_pdf.is_not(None),
+            )))
+            for item, row in zip(result[collection], rows):
+                item["diploma_disponible"] = row.id in issued
     from app.modules.compartido.editorial_media import galleries
     event_images = galleries(db, 'event', [e['id'] for e in result['events']])
     for item in result['events']:
@@ -201,6 +220,15 @@ def save(collection: str, key: UUID, payload: dict,
 
 
 
+@router.get("/events/{key}/diploma-design")
+def event_diploma_design(key: UUID, db: Session = Depends(get_db), user: Usuario = Depends(get_current_user)):
+    require_admin(user)
+    event = record(db, Evento, key)
+    if event.departamento != "incubadora" or not has_department_access(db, user, event.departamento):
+        fail("No tienes acceso al diseño del diploma.", 403)
+    return {"diseno": event.diseno_diploma}
+
+
 @router.post("/events/{key}/register")
 def register(key: UUID, payload: RegistrationInput, db: Session = Depends(get_db), user: Usuario = Depends(get_current_user)):
     event = record(db, Evento, key, lock=True)
@@ -247,7 +275,7 @@ def register(key: UUID, payload: RegistrationInput, db: Session = Depends(get_db
         if payload.resultado == "Rechazado":
             db.commit()
             return {"confirmed": False}
-    db.add(Inscripcion(event=key, user=user.id, estatus="Confirmada"))
+    db.add(confirmed_event_registration(event, user, today()))
     db.commit()
     return {"confirmed": True}
 
@@ -344,7 +372,8 @@ def review_payment(
             Inscripcion.event == payment.event,
             Inscripcion.user == payment.user,
         )):
-            db.add(Inscripcion(event=payment.event, user=payment.user, estatus="Confirmada"))
+            participant = record(db, Usuario, payment.user)
+            db.add(confirmed_event_registration(event, participant, payment.fecha))
     payment.estatus = payload.estatus
     payment.observaciones = comment
     payment.revisado_por_id = user.id
@@ -411,6 +440,36 @@ def attendance(key: UUID, payload: AttendanceInput, db: Session = Depends(get_db
     row.asistencia_fecha = datetime.now(timezone.utc)
     db.commit()
     return {"id": str(row.id), "asistio": row.asistio}
+
+
+@router.get("/registrations/{key}/diploma")
+def download_event_diploma(key: UUID, db: Session = Depends(get_db), user: Usuario = Depends(get_current_user)):
+    row = record(db, Inscripcion, key)
+    if admin(user):
+        event = record(db, Evento, row.event)
+        if not has_department_access(db, user, event.departamento):
+            fail("No tienes acceso a este departamento.", 403)
+    elif row.user != user.id:
+        fail("No tienes acceso a este diploma.", 403)
+    if row.diploma_pdf is None or row.estatus != "Confirmada":
+        fail("El diploma aún no está disponible.", 404)
+    return download_response(row.diploma_pdf, "application/pdf", f"diploma-{row.id}.pdf")
+
+
+@router.post("/registrations/{key}/diploma")
+def reissue_event_diploma(key: UUID, db: Session = Depends(get_db), user: Usuario = Depends(get_current_user)):
+    require_admin(user)
+    row = record(db, Inscripcion, key, lock=True)
+    event = record(db, Evento, row.event)
+    if not has_department_access(db, user, event.departamento):
+        fail("No tienes acceso a este departamento.", 403)
+    if (row.diploma_pdf is None or row.estatus != "Confirmada"
+            or event.departamento != "incubadora" or not (event.diseno_diploma or {}).get("activo")):
+        fail("Solo puedes regenerar un diploma emitido cuando la emisión automática está activa.", 409)
+    participant = record(db, Usuario, row.user)
+    row.diploma_pdf = build_event_diploma(event.diseno_diploma, event, participant, row.fecha_registro)
+    db.commit()
+    return {"id": str(row.id)}
 
 
 @router.get("/registrations/{key}/certificate")

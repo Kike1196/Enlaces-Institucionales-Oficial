@@ -26,6 +26,98 @@ from app.models import Usuario, RolUsuario
 
 
 class PortalTest(unittest.TestCase):
+    def test_zzz_event_diplomas_follow_confirmed_registration_and_keep_issued_version(self):
+        from PIL import Image
+        from app.models import Pago
+        from app.modules.compartido.services import today
+
+        self.create_user("diploma_student")
+        self.create_user("diploma_other")
+        student = self.login("diploma_student@example.com")
+        other = self.login("diploma_other@example.com")
+        coordinator = self.login("admin@example.com")
+
+        png = BytesIO()
+        Image.frombytes("RGB", (200, 200), os.urandom(200 * 200 * 3)).save(png, "PNG")
+        logo = "data:image/png;base64," + base64.b64encode(png.getvalue()).decode()
+        design = {
+            "activo": True,
+            "orientacion": "vertical",
+            "elementos": [
+                {"tipo": "logo", "x": 5, "y": 5, "ancho": 15, "png": logo},
+                {"tipo": "estudiante", "x": 10, "y": 40, "ancho": 80, "tamano": 24},
+                {"tipo": "fecha", "x": 10, "y": 60, "ancho": 80, "tamano": 16},
+            ],
+        }
+        event = {
+            "nombre": "Taller con diploma", "descripcion": "Inscripción con PDF",
+            "tipo": "Taller", "fecha": str(today() + timedelta(days=3)), "hora": "10:00",
+            "cupo": 15, "precio": 0, "modalidad": "Presencial", "estatus": "Activo",
+            "departamento": "incubadora", "diseno_diploma": design,
+        }
+        free_key = str(uuid4())
+        self.request("PUT", f"/portal/events/{free_key}", dict(event, diseno_diploma={**design, "elementos": []}), coordinator, status=422)
+        self.request("PUT", f"/portal/events/{free_key}", event, coordinator)
+        legacy_payload = {key: value for key, value in event.items() if key != "diseno_diploma"}
+        self.request("PUT", f"/portal/events/{free_key}", legacy_payload, coordinator)
+        design_path = f"/portal/events/{free_key}/diploma-design"
+        saved_design = self.request("GET", design_path, token=coordinator)["diseno"]
+        self.assertEqual(saved_design["elementos"][0]["png"], logo)
+        self.assertEqual(saved_design["orientacion"], "vertical")
+        self.request("GET", design_path, token=student, status=403)
+        self.request("POST", f"/portal/events/{free_key}/register", {}, student)
+
+        def registration_for(key):
+            info = self.request("GET", "/portal/state", token=student)["data"]
+            self.assertNotIn("diseno_diploma", next(item for item in info["events"] if item["id"] == key))
+            return next((item for item in info["registrations"] if item["event"] == key), None)
+
+        free = registration_for(free_key)
+        self.assertTrue(free["diploma_disponible"])
+        self.assertEqual(free["fecha_registro"], str(today()))
+        self.assertNotIn("diploma_pdf", free)
+        path = f'/portal/registrations/{free["id"]}/diploma'
+        original = self.request("GET", path, token=student, binary=True)
+        self.assertTrue(original.startswith(b"%PDF"))
+        self.assertIn(b"/MediaBox [ 0 0 595 842 ]", original)
+        self.request("GET", path, token=other, status=403)
+        self.request("POST", path, token=student, status=403)
+        self.request("PUT", f"/portal/events/{free_key}", dict(event, diseno_diploma={**design, "orientacion": "horizontal"}), coordinator)
+        self.assertEqual(self.request("GET", path, token=student, binary=True), original)
+        self.request("POST", path, token=coordinator)
+        self.assertIn(b"/MediaBox [ 0 0 842 595 ]", self.request("GET", path, token=student, binary=True))
+        self.assertEqual(registration_for(free_key)["fecha_registro"], free["fecha_registro"])
+
+        paid_key = str(uuid4())
+        paid = dict(event, precio=350, banco_pago="Banco de prueba", titular_pago="Incubadora", cuenta_pago="123456")
+        self.request("PUT", f"/portal/events/{paid_key}", paid, coordinator)
+        pending = self.request("POST", f"/portal/events/{paid_key}/register", {}, student)
+        self.assertIsNone(registration_for(paid_key))
+        payment_id = pending["payment_id"]
+        first_registration = today() - timedelta(days=1)
+        engine = create_engine(self.url)
+        try:
+            with Session(engine) as db:
+                db.get(Pago, UUID(payment_id)).fecha = first_registration
+                db.commit()
+        finally:
+            engine.dispose()
+        receipt = BytesIO()
+        Image.new("RGB", (40, 40), "white").save(receipt, "PNG")
+        self.upload_payment_receipt(payment_id, student, receipt.getvalue(), fecha_deposito=str(today()))
+        self.assertIsNone(registration_for(paid_key))
+        self.request("POST", f"/portal/payments/{payment_id}/review", {
+            "estatus": "Pagado", "estatus_anterior": "En revisión",
+        }, coordinator)
+        paid_registration = registration_for(paid_key)
+        self.assertTrue(paid_registration["diploma_disponible"])
+        self.assertEqual(paid_registration["fecha_registro"], str(first_registration))
+
+        disabled_key = str(uuid4())
+        self.request("PUT", f"/portal/events/{disabled_key}", dict(event, diseno_diploma={**design, "activo": False}), coordinator)
+        self.request("POST", f"/portal/events/{disabled_key}/register", {}, student)
+        self.assertFalse(registration_for(disabled_key)["diploma_disponible"])
+
     def test_difusion_permissions_versions_visibility_and_manual_sends(self):
         person = self.create_user('outreach_student')
         student = self.login('outreach_student@example.com')

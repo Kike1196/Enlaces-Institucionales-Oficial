@@ -52,6 +52,7 @@ class Evento(Identified, Base):
     cuenta_pago = Column(String(100), nullable=True)
     titular_pago = Column(String(160), nullable=True)
     banco_pago = Column(String(160), nullable=True)
+    diseno_diploma = Column(JSON(none_as_null=True), nullable=True)
     modalidad = Column(String, nullable=False)
     estatus = Column(String, nullable=False)
 
@@ -65,6 +66,8 @@ class Inscripcion(Identified, Base):
     asistio = Column(Boolean, nullable=False, default=False, server_default="false")
     asistencia_por = Column(UUID(as_uuid=True), ForeignKey("usuarios.id"), nullable=True)
     asistencia_fecha = Column(DateTime(timezone=True), nullable=True)
+    fecha_registro = Column(Date, nullable=True)
+    diploma_pdf = Column(LargeBinary, nullable=True)
 
 
 class Pago(Identified, Base):

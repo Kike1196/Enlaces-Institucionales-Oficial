@@ -5,6 +5,8 @@ from uuid import UUID
 from pydantic import Field, StringConstraints, StrictBool, StrictInt, field_validator
 from app.schemas.validation import Email, Name, RequestInput, password_value
 
+from app.modules.incubadora.event_diplomas import DiplomaDesign
+
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)]
 Status = Literal["Pendiente", "En revisión", "En proceso", "En incubación", "Completado"]
 
@@ -64,6 +66,7 @@ class EventInput(RequestInput):
     cuenta_pago: str = Field(default="", max_length=100)
     titular_pago: str = Field(default="", max_length=160)
     banco_pago: str = Field(default="", max_length=160)
+    diseno_diploma: DiplomaDesign | None = None
     modalidad: Literal["Presencial", "En línea", "Híbrida"]
     estatus: Literal["Activo", "Pendiente", "Inactivo"]
 

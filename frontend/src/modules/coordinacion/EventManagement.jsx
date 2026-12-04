@@ -1,5 +1,7 @@
+import { DiplomaEditor, initialDiplomaDesign } from './DiplomaEditor.jsx';
 import { ImageEditor } from '../../shared/EditorialImages.jsx';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import api from '../../shared/api/client.js';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { usePortal } from '../../shared/portal/PortalContext.jsx';
 import { usePortalRoute } from '../../shared/portal/PortalLayout.jsx';
@@ -9,7 +11,7 @@ import { occupied } from '../../shared/events/helpers.js';
 import { hasStarted } from '../../shared/portal/schedule.js';
 
 export function EventManagement({ initialTab = 'eventos' }) {
-  const { data, update, remove, addType, notify, confirmAttendance, downloadCertificate, busy } = usePortal();
+  const { data, update, remove, addType, notify, confirmAttendance, downloadCertificate, reissueDiploma, busy } = usePortal();
   const { base } = usePortalRoute();
   const [tab, setTab] = useState(initialTab);
   const [searchParams] = useSearchParams();
@@ -19,35 +21,78 @@ export function EventManagement({ initialTab = 'eventos' }) {
   });
   const [typeModal, setTypeModal] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [reissuing, setReissuing] = useState(null);
   const [error, setError] = useState('');
   const event = data.events.find(e => e.id === eventId);
   const registrations = data.registrations.filter(r => r.event === eventId);
   return <><Heading eyebrow="COORDINACIÓN / EVENTOS" title="Gestión de eventos" description="Organiza las actividades que hacen crecer a tu comunidad." action={<Link className="button" to={`${base}/eventos/nuevo`}>+ Nuevo evento</Link>} /><div className="tabs" aria-label="Secciones de eventos">{[['eventos', 'Eventos'], ['tipos', 'Tipos de evento'], ['inscripciones', 'Inscripciones']].map(([id, label]) => <button key={id} className={tab === id ? 'active' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
     {tab === 'eventos' && <Panel title="Eventos programados"><Table headings={['Evento', 'Tipo', 'Fecha', 'Cupo', 'Precio', 'Estatus', 'Acciones']} empty={!data.events.length}>{data.events.map(e => <tr key={e.id}><td><strong>{e.nombre}</strong><small>{e.modalidad}</small></td><td>{e.tipo}</td><td className="nowrap">{dateLabel(e.fecha)}</td><td>{occupied(data, e)} / {e.cupo}</td><td>{e.precio ? money(e.precio) : 'Gratuito'}</td><td><Badge>{e.estatus}</Badge></td><td><div className="row"><Link className="text-link" to={`${base}/eventos/${e.id}/editar`}>Editar</Link><button className="text-button danger" onClick={() => setDeleting(e)}>Desactivar</button></div></td></tr>)}</Table></Panel>}
     {tab === 'tipos' && <Panel><div className="row between"><h2>Tipos de evento</h2><button className="button small" onClick={() => setTypeModal(true)}>+ Nuevo tipo</button></div><Table headings={['Tipo', 'Eventos asociados']}>{data.eventTypes.map(t => <tr key={t}><td>{t}</td><td>{data.events.filter(e => e.tipo === t).length}</td></tr>)}</Table></Panel>}
-    {tab === 'inscripciones' && <Panel title="Personas inscritas"><Field label="Selecciona un evento" value={eventId} onChange={e => setEventId(e.target.value)}>{data.events.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}</Field><Table headings={['Nombre', 'Correo', 'Rol', 'Estatus', 'Asistencia', 'Acción']} empty={!registrations.length}>{registrations.map(r => { const user = data.users.find(u => u.id === r.user); return <tr key={r.id}><td>{user?.nombre || 'Usuario de demostración'}</td><td>{user?.correo || '—'}</td><td>{roleNames[user?.rol] || '—'}</td><td><Badge>{r.estatus}</Badge></td><td>{r.asistio ? 'Confirmada' : 'Sin confirmar'}</td><td><div className="row">{event && hasStarted(event.fecha, event.hora) && <button className="text-button" disabled={busy} onClick={async () => { if (await confirmAttendance(r.id, !r.asistio)) notify(r.asistio ? 'Asistencia corregida.' : 'Asistencia confirmada.'); }}>{r.asistio ? 'Corregir asistencia' : 'Confirmar asistencia'}</button>}{r.asistio && <button className="text-button" onClick={() => downloadCertificate(r)}>Descargar constancia</button>}<button className="text-button danger" disabled={busy || r.asistio} onClick={async () => { if (await remove('registrations', r.id)) notify('Inscripción cancelada.'); }}>Quitar</button></div></td></tr>; })}</Table>{event && <p className="helper">{occupied(data, event)} de {event.cupo} lugares ocupados. </p>}</Panel>}
+    {tab === 'inscripciones' && <Panel title="Personas inscritas"><Field label="Selecciona un evento" value={eventId} onChange={e => setEventId(e.target.value)}>{data.events.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}</Field><Table headings={['Nombre', 'Correo', 'Rol', 'Estatus', 'Asistencia', 'Acción']} empty={!registrations.length}>{registrations.map(r => { const user = data.users.find(u => u.id === r.user); return <tr key={r.id}><td>{user?.nombre || 'Usuario de demostración'}</td><td>{user?.correo || '—'}</td><td>{roleNames[user?.rol] || '—'}</td><td><Badge>{r.estatus}</Badge></td><td>{r.asistio ? 'Confirmada' : 'Sin confirmar'}</td><td><div className="row">{event && hasStarted(event.fecha, event.hora) && <button className="text-button" disabled={busy} onClick={async () => { if (await confirmAttendance(r.id, !r.asistio)) notify(r.asistio ? 'Asistencia corregida.' : 'Asistencia confirmada.'); }}>{r.asistio ? 'Corregir asistencia' : 'Confirmar asistencia'}</button>}{r.asistio && <button className="text-button" onClick={() => downloadCertificate(r)}>Descargar constancia</button>}{r.diploma_disponible && <><button className="text-button" onClick={() => downloadCertificate(r, "diploma")}>Descargar diploma</button>{event?.diploma_activo && <button className="text-button" onClick={() => setReissuing(r)}>Regenerar diploma</button>}</>}<button className="text-button danger" disabled={busy || r.asistio} onClick={async () => { if (await remove('registrations', r.id)) notify('Inscripción cancelada.'); }}>Quitar</button></div></td></tr>; })}</Table>{event && <p className="helper">{occupied(data, event)} de {event.cupo} lugares ocupados. </p>}</Panel>}
     {typeModal && <Modal title="Nuevo tipo de evento" onClose={() => setTypeModal(false)}><Form className="form-stack" onSubmit={async e => { e.preventDefault(); const name = formValues(e).nombre.trim(); if (!name || data.eventTypes.some(t => t.toLowerCase() === name.toLowerCase())) { setError('Escribe un tipo nuevo que no esté en el catálogo.'); return; } if (await addType(name)) { setTypeModal(false); setError(''); } }}><Field label="Nombre" name="nombre" required maxLength={60} />{error && <p className="error" role="alert">{error}</p>}<button className="button">Guardar tipo</button></Form></Modal>}
+    {reissuing && <Modal title="Regenerar diploma" onClose={() => setReissuing(null)}>
+      <p>El PDF actual se reemplazará con el diseño guardado del evento y conservará la fecha de registro.</p>
+      <div className="form-actions">
+        <button type="button" className="button secondary" onClick={() => setReissuing(null)}>Cancelar</button>
+        <button type="button" className="button" disabled={busy} onClick={async () => {
+          if (await reissueDiploma(reissuing.id)) {
+            setReissuing(null);
+            notify('Diploma regenerado.');
+          }
+        }}>Regenerar</button>
+      </div>
+    </Modal>}
     {deleting && <Modal title="Desactivar evento" onClose={() => setDeleting(null)}><p>Se cerrarán las nuevas inscripciones de <strong>{deleting.nombre}</strong>. Se conservarán los registros existentes.</p><div className="form-actions"><button className="button secondary" onClick={() => setDeleting(null)}>Cancelar</button><button className="button" onClick={async () => { if (await update('events', { ...deleting, estatus: 'Inactivo' })) { setDeleting(null); notify('Evento desactivado.'); } }}>Desactivar</button></div></Modal>}
   </>;
 }
 export function EventForm() {
   const { id } = useParams();
+  const { data } = usePortal();
+  return <EventFormFields key={id || 'new'} id={id} existing={data.events.find(event => event.id === id)} />;
+}
+
+function EventFormFields({ id, existing }) {
   const { data, update, notify, paymentsMode, refresh, user } = usePortal();
   const { base } = usePortalRoute();
   const navigate = useNavigate();
-  const existing = data.events.find(e => e.id === id);
   const [paid, setPaid] = useState(Boolean(existing?.precio));
+  const [diploma, setDiploma] = useState(() => existing?.diseno_diploma
+    || (existing?.tiene_diseno_diploma ? null : initialDiplomaDesign()));
+  const [loadingError, setLoadingError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [readingLogos, setReadingLogos] = useState(false);
+  const [eventName, setEventName] = useState(existing?.nombre || '');
   const [departmentChoice, setDepartmentChoice] = useState(existing?.departamento || (user?.departamento === 'innovatec' ? 'innovatec' : 'incubadora'));
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (!existing?.tiene_diseno_diploma) return;
+    let active = true;
+    api.get(`/portal/events/${id}/diploma-design`).then(({ data }) => {
+      if (active) setDiploma(data.diseno || initialDiplomaDesign());
+    }).catch(() => {
+      if (active) setLoadingError(true);
+    });
+    return () => { active = false; };
+  }, [id, existing?.tiene_diseno_diploma, loadAttempt]);
+
   async function submit(e) {
-    e.preventDefault(); const values = formValues(e);
+    e.preventDefault();
+    if (readingLogos || !diploma) return;
+    const values = formValues(e);
     if (existing && Number(values.cupo) < occupied(data, existing)) { setError('El cupo no puede ser menor que las inscripciones existentes.'); return; }
+    if (departmentChoice === 'incubadora' && diploma.activo
+        && !['estudiante', 'fecha'].every(kind => diploma.elementos.some(item => item.tipo === kind))) {
+      setError('Agrega el nombre del estudiante y la fecha de registro al diploma.');
+      return;
+    }
+    setError('');
     const savedId = existing?.id || uid();
     const event = {
       ...existing,
       ...values,
       id: savedId,
       departamento: departmentChoice,
+      diseno_diploma: departmentChoice === "incubadora" ? diploma : null,
       cuenta_pago: paid ? values.cuenta_pago.trim() : '',
       titular_pago: paid ? values.titular_pago.trim() : '',
       banco_pago: paid ? values.banco_pago.trim() : '',
@@ -59,6 +104,15 @@ export function EventForm() {
     notify('Evento guardado. Ya puedes agregar imágenes y flyers.'); navigate(existing ? `${base}/eventos` : `${base}/eventos/${savedId}/editar`);
   }
   if (id && !existing) return <Empty>Evento no encontrado.</Empty>;
+  if (!diploma) return <Panel title="Diploma de inscripción">
+    {loadingError ? <>
+      <p className="error" role="alert">No se pudo cargar el diseño guardado.</p>
+      <button className="button secondary" type="button" onClick={() => {
+        setLoadingError(false);
+        setLoadAttempt(attempt => attempt + 1);
+      }}>Reintentar</button>
+    </> : <p role="status">Cargando diseño del diploma…</p>}
+  </Panel>;
   return (
     <>
       <Heading
@@ -68,7 +122,7 @@ export function EventForm() {
       <Form className="form-stack" onSubmit={submit}>
         <Panel title="Datos del evento">
           <div className="form-stack">
-            <Field label="Nombre del evento" name="nombre" required maxLength={160} defaultValue={existing?.nombre} />
+            <Field label="Nombre del evento" name="nombre" required maxLength={160} value={eventName} onChange={event => setEventName(event.target.value)} />
             <TextArea label="Descripción" name="descripcion" required maxLength={3000} defaultValue={existing?.descripcion} />
             <div className="form-grid">
               <Field label="Tipo" name="tipo" defaultValue={existing?.tipo}>
@@ -88,7 +142,7 @@ export function EventForm() {
         </Panel>
         {user?.departamento === 'institucional'
           ? <Panel title="Departamento responsable">
-              <Field label="Departamento" value={departmentChoice} onChange={event => setDepartmentChoice(event.target.value)}>
+              <Field label="Departamento" disabled={Boolean(existing)} value={departmentChoice} onChange={event => setDepartmentChoice(event.target.value)}>
                 <option value="incubadora">Incubadora</option>
                 <option value="innovatec">InnovaTec</option>
               </Field>
@@ -118,10 +172,21 @@ export function EventForm() {
               : 'La inscripción no tiene costo y se confirma al reservar un lugar.'}
           </p>
         </Panel>
+        {departmentChoice === 'incubadora' && <Panel title="Diploma de inscripción">
+          <label className="checkbox-label">
+            <input type="checkbox" checked={diploma.activo}
+              onChange={event => setDiploma({ ...diploma, activo: event.target.checked })} />
+            Generar diploma automáticamente
+          </label>
+          {diploma.activo && <>
+            <p className="helper">Se emite al confirmar la inscripción del estudiante{paid ? ', después de aprobar el pago' : ''}.</p>
+            <DiplomaEditor design={diploma} onChange={setDiploma} eventName={eventName} onReadingLogos={setReadingLogos} />
+          </>}
+        </Panel>}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="form-actions">
           <Link className="button secondary" to={`${base}/eventos`}>Cancelar</Link>
-          <button className="button">Guardar evento</button>
+          <button className="button" disabled={readingLogos}>Guardar evento</button>
         </div>
       </Form>
     </>

@@ -67,6 +67,10 @@ def save_events(db, user, key, values, row, payload, new, collection):
             fail("Solo puedes crear eventos para tu departamento.", 403)
     if values["departamento"] not in ("incubadora", "innovatec"):
         fail("Selecciona un departamento válido para el evento.", 422)
+    if "diseno_diploma" not in payload:
+        values.pop("diseno_diploma", None)
+    elif values["diseno_diploma"] is not None and values["departamento"] != "incubadora":
+        fail("Los diplomas de inscripción solo se configuran para Incubadora.", 422)
     if not db.get(TipoEvento, values["tipo"]):
         fail("Selecciona un tipo de evento del catálogo.")
     if values["precio"] > 0:

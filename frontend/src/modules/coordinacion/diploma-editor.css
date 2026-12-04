@@ -1,0 +1,10 @@
+.diploma-sheet {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  outline: thin solid currentColor;
+  margin-inline: auto;
+  background: white;
+  touch-action: none;
+  cursor: move;
+}
