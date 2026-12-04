@@ -51,7 +51,7 @@ from app.modules.compartido.services import (
     ROLES,
 )
 from app.modules.compartido.mutations import save_initial_registrations
-from app.modules.incubadora.event_diplomas import build_event_diploma, confirmed_event_registration
+from app.modules.compartido.event_diplomas import build_event_diploma, confirmed_event_registration
 from app.modules.coordinacion.mutations import save_users
 from app.modules.estudiantes.mutations import save_projects
 from app.modules.estudiantes.mutations import save_milestones
@@ -224,7 +224,7 @@ def save(collection: str, key: UUID, payload: dict,
 def event_diploma_design(key: UUID, db: Session = Depends(get_db), user: Usuario = Depends(get_current_user)):
     require_admin(user)
     event = record(db, Evento, key)
-    if event.departamento != "incubadora" or not has_department_access(db, user, event.departamento):
+    if not has_department_access(db, user, event.departamento):
         fail("No tienes acceso al diseño del diploma.", 403)
     return {"diseno": event.diseno_diploma}
 
@@ -464,7 +464,7 @@ def reissue_event_diploma(key: UUID, db: Session = Depends(get_db), user: Usuari
     if not has_department_access(db, user, event.departamento):
         fail("No tienes acceso a este departamento.", 403)
     if (row.diploma_pdf is None or row.estatus != "Confirmada"
-            or event.departamento != "incubadora" or not (event.diseno_diploma or {}).get("activo")):
+            or not (event.diseno_diploma or {}).get("activo")):
         fail("Solo puedes regenerar un diploma emitido cuando la emisión automática está activa.", 409)
     participant = record(db, Usuario, row.user)
     row.diploma_pdf = build_event_diploma(event.diseno_diploma, event, participant, row.fecha_registro)

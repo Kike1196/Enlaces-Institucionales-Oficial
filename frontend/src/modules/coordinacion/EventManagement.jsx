@@ -80,7 +80,7 @@ function EventFormFields({ id, existing }) {
     if (readingLogos || !diploma) return;
     const values = formValues(e);
     if (existing && Number(values.cupo) < occupied(data, existing)) { setError('El cupo no puede ser menor que las inscripciones existentes.'); return; }
-    if (departmentChoice === 'incubadora' && diploma.activo
+    if (diploma.activo
         && !['estudiante', 'fecha'].every(kind => diploma.elementos.some(item => item.tipo === kind))) {
       setError('Agrega el nombre del estudiante y la fecha de registro al diploma.');
       return;
@@ -92,7 +92,7 @@ function EventFormFields({ id, existing }) {
       ...values,
       id: savedId,
       departamento: departmentChoice,
-      diseno_diploma: departmentChoice === "incubadora" ? diploma : null,
+      diseno_diploma: diploma,
       cuenta_pago: paid ? values.cuenta_pago.trim() : '',
       titular_pago: paid ? values.titular_pago.trim() : '',
       banco_pago: paid ? values.banco_pago.trim() : '',
@@ -172,7 +172,7 @@ function EventFormFields({ id, existing }) {
               : 'La inscripción no tiene costo y se confirma al reservar un lugar.'}
           </p>
         </Panel>
-        {departmentChoice === 'incubadora' && <Panel title="Diploma de inscripción">
+        <Panel title="Diploma de inscripción">
           <label className="checkbox-label">
             <input type="checkbox" checked={diploma.activo}
               onChange={event => setDiploma({ ...diploma, activo: event.target.checked })} />
@@ -182,7 +182,7 @@ function EventFormFields({ id, existing }) {
             <p className="helper">Se emite al confirmar la inscripción del estudiante{paid ? ', después de aprobar el pago' : ''}.</p>
             <DiplomaEditor design={diploma} onChange={setDiploma} eventName={eventName} onReadingLogos={setReadingLogos} />
           </>}
-        </Panel>}
+        </Panel>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="form-actions">
           <Link className="button secondary" to={`${base}/eventos`}>Cancelar</Link>

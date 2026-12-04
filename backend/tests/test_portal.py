@@ -28,7 +28,7 @@ from app.models import Usuario, RolUsuario
 class PortalTest(unittest.TestCase):
     def test_zzz_event_diplomas_follow_confirmed_registration_and_keep_issued_version(self):
         from PIL import Image
-        from app.models import Pago
+        from app.models import Pago, PerfilAcceso
         from app.modules.compartido.services import today
 
         self.create_user("diploma_student")
@@ -117,6 +117,40 @@ class PortalTest(unittest.TestCase):
         self.request("PUT", f"/portal/events/{disabled_key}", dict(event, diseno_diploma={**design, "activo": False}), coordinator)
         self.request("POST", f"/portal/events/{disabled_key}/register", {}, student)
         self.assertFalse(registration_for(disabled_key)["diploma_disponible"])
+
+        engine = create_engine(self.url)
+        try:
+            with Session(engine) as db:
+                organizer = Usuario(
+                    nombre="Coordinación InnovaTec", correo="diploma_innovatec@example.com",
+                    rol=RolUsuario.admin, password_hash=hash_password("TestPass2026!"),
+                )
+                db.add(organizer)
+                db.flush()
+                db.add(PerfilAcceso(usuario_id=organizer.id, perfil="sin_perfil", departamento="innovatec"))
+                db.commit()
+        finally:
+            engine.dispose()
+        innovatec = self.login("diploma_innovatec@example.com")
+        innovatec_key = str(uuid4())
+        innovatec_event = dict(event, departamento="innovatec")
+        self.request("PUT", f"/portal/events/{innovatec_key}", innovatec_event, innovatec)
+        innovatec_design_path = f"/portal/events/{innovatec_key}/diploma-design"
+        self.request("GET", innovatec_design_path, token=coordinator, status=403)
+        self.request("GET", design_path, token=innovatec, status=403)
+        self.request("PUT", f"/portal/innovatec/platicas/{uuid4()}", {
+            "evento_id": innovatec_key, "publico": "alumnos", "contenido": "Plática informativa",
+            "evento": dict(legacy_payload, departamento="innovatec"),
+        }, innovatec)
+        saved = self.request("GET", innovatec_design_path, token=innovatec)["diseno"]
+        self.assertTrue(saved["activo"])
+        self.request("POST", f"/portal/events/{innovatec_key}/register", {}, student)
+        issued = registration_for(innovatec_key)
+        self.assertTrue(issued["diploma_disponible"])
+        download_path = f'/portal/registrations/{issued["id"]}/diploma'
+        self.request("POST", download_path, token=coordinator, status=403)
+        self.request("POST", download_path, token=innovatec)
+        self.assertTrue(self.request("GET", download_path, token=student, binary=True).startswith(b"%PDF"))
 
     def test_difusion_permissions_versions_visibility_and_manual_sends(self):
         person = self.create_user('outreach_student')

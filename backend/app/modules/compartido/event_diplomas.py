@@ -113,7 +113,6 @@ def confirmed_event_registration(event, participant, registration_date):
     registration = Inscripcion(event=event.id, user=participant.id, estatus="Confirmada",
                                 fecha_registro=registration_date)
     design = event.diseno_diploma
-    if (event.departamento == "incubadora" and participant.rol == RolUsuario.estudiante
-            and design and design["activo"]):
+    if participant.rol == RolUsuario.estudiante and design and design["activo"]:
         registration.diploma_pdf = build_event_diploma(design, event, participant, registration_date)
     return registration

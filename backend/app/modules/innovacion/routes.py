@@ -408,7 +408,10 @@ def save_talk(key: UUID, payload: PlaticaInput, db: Session = Depends(get_db), u
     if event and db.scalar(select(PlaticaInnovaTec.id).where(PlaticaInnovaTec.evento_id == event.id, PlaticaInnovaTec.id != key)):
         fail("El evento ya tiene una plática vinculada; edítala sin duplicar inscripciones.", 409)
     event_id = event.id if event else uuid4()
-    event, values = save_events(db, user, event_id, payload.evento.model_dump(), event, payload.evento.model_dump(), event is None, 'events')
+    event, values = save_events(
+        db, user, event_id, payload.evento.model_dump(), event,
+        payload.evento.model_dump(exclude_unset=True), event is None, 'events',
+    )
     if event is None:
         event = Evento(id=event_id, **values)
         db.add(event)

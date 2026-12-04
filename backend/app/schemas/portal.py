@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field, StringConstraints, StrictBool, StrictInt, field_validator
 from app.schemas.validation import Email, Name, RequestInput, password_value
 
-from app.modules.incubadora.event_diplomas import DiplomaDesign
+from app.modules.compartido.event_diplomas import DiplomaDesign
 
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=3000)]
 Status = Literal["Pendiente", "En revisión", "En proceso", "En incubación", "Completado"]
