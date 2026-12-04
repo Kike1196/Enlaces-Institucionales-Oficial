@@ -1,4 +1,5 @@
 """Incubadora event registration statistics and Excel export."""
+from calendar import monthrange
 from collections import Counter
 from datetime import date
 from io import BytesIO
@@ -22,6 +23,7 @@ class EventReportFilters:
     def __init__(
         self,
         evento: UUID | None = None,
+        mes: str | None = Query(None, pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$"),
         desde: date | None = None,
         hasta: date | None = None,
         genero: str | None = Query(None, max_length=35),
@@ -29,6 +31,14 @@ class EventReportFilters:
     ):
         if desde and hasta and desde > hasta:
             fail("La fecha inicial debe ser anterior o igual a la final.", 422)
+        if mes:
+            year, month = map(int, mes.split("-"))
+            if not year:
+                fail("Selecciona un año válido.", 422)
+            start = date(year, month, 1)
+            end = date(year, month, monthrange(year, month)[1])
+            desde = max(desde, start) if desde else start
+            hasta = min(hasta, end) if hasta else end
         self.evento = evento
         self.desde = desde
         self.hasta = hasta
@@ -109,11 +119,18 @@ def event_stats(db, filters):
         select(func.min(rows.c.carrera)).group_by(func.lower(rows.c.carrera)).order_by(func.min(rows.c.carrera))
     )
     genders = db.scalars(select(rows.c.genero).distinct().order_by(rows.c.genero))
+    year = func.to_char(Inscripcion.fecha_registro, "YYYY")
+    years = db.scalars(
+        select(year).select_from(Inscripcion).join(Evento, Evento.id == Inscripcion.event)
+        .where(Evento.departamento == "incubadora", Inscripcion.estatus == "Confirmada", Inscripcion.fecha_registro.is_not(None))
+        .distinct().order_by(year.desc())
+    )
     summary = db.execute(summary_query(rows, conditions(rows, filters))).mappings()
     return {
         "eventos": [dict(row) for row in event_options],
         "carreras": list(careers),
         "generos": list(genders),
+        "anios": list(years),
         "resumen": [dict(row) for row in summary],
     }
 

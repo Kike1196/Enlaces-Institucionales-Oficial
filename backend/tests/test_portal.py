@@ -206,19 +206,38 @@ class PortalTest(unittest.TestCase):
         saved_rows = self.request("GET", "/portal/state", token=student)["data"]["registrations"]
         self.assertNotIn("datos_reporte", next(row for row in saved_rows if row["event"] == first))
 
-        query = urlencode({"genero": "Femenino", "carrera": "ingeniería de prueba", "desde": str(today())})
+        current_month = today().isoformat()[:7]
+        query = urlencode({"genero": "Femenino", "carrera": "ingeniería de prueba", "mes": current_month})
         data = self.request("GET", f"{root}?{query}", token=coordinator)
         self.assertIn("Ingeniería de prueba", data["carreras"])
         self.assertEqual({row["evento_id"] for row in data["resumen"]}, {first, second})
         self.assertEqual(sum(row["inscripciones"] for row in data["resumen"]), 2)
-        self.assertEqual({row["mes"] for row in data["resumen"]}, {today().isoformat()[:7]})
+        self.assertEqual({row["mes"] for row in data["resumen"]}, {current_month})
+        self.assertIn(current_month[:4], data["anios"])
         legacy_rows = self.request("GET", f"{root}?evento={legacy}", token=coordinator)["resumen"]
         self.assertIsNone(legacy_rows[0]["mes"])
         self.assertEqual(legacy_rows[0]["inscripciones"], 1)
         self.assertEqual(self.request("GET", f"{root}?evento={outside}", token=coordinator)["resumen"], [])
         self.request("GET", f"{root}?desde=2026-12-31&hasta=2026-01-01", token=coordinator, status=422)
+        self.request("GET", f"{root}?mes=2026-13", token=coordinator, status=422)
+        self.request("GET", f"{root}/excel?mes=0000-01", token=coordinator, status=422)
 
-        sheet = self.request("GET", f"{root}/excel?{query}&evento={first}", token=coordinator, binary=True)
+        previous_month_end = today().replace(day=1) - timedelta(days=1)
+        engine = create_engine(self.url)
+        try:
+            with Session(engine) as db:
+                registration = db.scalar(select(Inscripcion).where(Inscripcion.event == UUID(second)))
+                registration.fecha_registro = previous_month_end
+                db.commit()
+        finally:
+            engine.dispose()
+        previous_rows = self.request("GET", f"{root}?mes={previous_month_end.isoformat()[:7]}", token=coordinator)["resumen"]
+        self.assertIn(second, {row["evento_id"] for row in previous_rows})
+        self.assertNotIn(first, {row["evento_id"] for row in previous_rows})
+        current_rows = self.request("GET", f"{root}?{query}", token=coordinator)["resumen"]
+        self.assertEqual({row["evento_id"] for row in current_rows}, {first})
+
+        sheet = self.request("GET", f"{root}/excel?{query}", token=coordinator, binary=True)
         book = load_workbook(BytesIO(sheet), read_only=True)
         try:
             rows = list(book["Inscripciones"].values)
