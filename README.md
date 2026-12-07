@@ -264,3 +264,23 @@ El proyecto académico se desarrolla para el Tecnológico Nacional de México,
 campus Saltillo. Revisa las notas de atribución incluidas con los assets en
 `frontend/public/brand/README.md` y las licencias de fuentes en
 `frontend/public/fonts/`.
+
+### Correo de acceso y recuperación
+
+Configura `SMTP_HOST`, `SMTP_FROM`, `SMTP_PORT`, `SMTP_USERNAME` y
+`SMTP_PASSWORD` en el entorno del backend. Guarda las credenciales en el
+gestor de secretos del despliegue. La conexión usa TLS implícito por defecto
+(puerto 465). Si tu proveedor usa STARTTLS, configura
+`SMTP_STARTTLS=true` y el puerto indicado por el proveedor.
+
+Ejecuta `alembic upgrade head` y verifica la entrega de un código de
+recuperación a una cuenta de prueba. Después activa `EMAIL_LOGIN_REQUIRED=true`
+para exigir un código en cada inicio de sesión. Ambos flujos usan el correo
+registrado en la cuenta. El código vence en diez minutos y admite cinco
+intentos. Cambiar o restablecer la contraseña cierra las sesiones previas.
+
+El portal enlaza el aviso integral publicado por TecNM desde
+`/aviso-de-privacidad`. En **Catálogo → Privacidad e inactividad** se guarda
+el texto aprobado para los formularios del campus, que comparten esa
+configuración. Las convocatorias de InnovaTec guardan el aviso correspondiente
+desde **Convocatoria y manual**.

@@ -116,7 +116,8 @@ export function AppRoutes({ enablePreview = false }) {
   return <PageBoundary resetKey={pathname}><Suspense fallback={<div data-route-loading="true"><Skeleton label="Cargando pantalla…" /></div>}><Routes>
     <Route path="/" element={<Landing />} />
     <Route path="/403" element={<AccessDenied />} />
-    <Route path="/login" element={<Login />} />
+    <Route path="/login" element={<Login key="login" />} />
+    <Route path="/cuenta/contrasena" element={<RutaProtegida rolesPermitidos={['admin', 'estudiante', 'externo']}><Login key="change" change /></RutaProtegida>} />
     <Route path="/registro" element={<Registro />} />
     {['vinculacion', 'contacto'].map(section => <Route key={section} path={`/${section}`} element={<PublicContact key={section} section={section} />} />)}
     <Route path="/difusion" element={<PublicOutreach />} />

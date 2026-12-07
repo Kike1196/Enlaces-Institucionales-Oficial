@@ -40,3 +40,37 @@ class LoginRequest(RequestInput):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class CorreoCuenta(RequestInput):
+    correo: Email
+
+
+class VerificarCodigo(CorreoCuenta):
+    codigo: str = Field(pattern=r"^[0-9]{8}$")
+
+
+class PasswordNuevo(RequestInput):
+    password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value):
+        return password_value(value)
+
+
+class RecuperarPassword(VerificarCodigo, PasswordNuevo):
+    pass
+
+
+class CambiarPassword(PasswordNuevo):
+    password_actual: str = Field(min_length=1, max_length=72)
+
+    @field_validator("password_actual")
+    @classmethod
+    def check_current(cls, value):
+        return password_value(value, minimum=1)
+
+
+class CodigoRequerido(BaseModel):
+    codigo_requerido: bool = True

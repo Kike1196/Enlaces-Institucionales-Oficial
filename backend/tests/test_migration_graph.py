@@ -9,7 +9,8 @@ class MigrationGraphTest(unittest.TestCase):
         scripts = ScriptDirectory.from_config(Config("alembic.ini"))
         merge = scripts.get_revision("d9f4b7a261ce")
 
-        self.assertEqual(scripts.get_heads(), ["79bdf042ac18"])
+        self.assertEqual(scripts.get_heads(), ["df057ebf278a"])
+        self.assertEqual(scripts.get_revision("df057ebf278a").down_revision, "79bdf042ac18")
         self.assertEqual(scripts.get_revision("79bdf042ac18").down_revision, "61fe4b10a272")
         self.assertEqual(scripts.get_revision("61fe4b10a272").down_revision, merge.revision)
         self.assertEqual(set(merge.down_revision), {"8dbfe91a22c4", "b6d2c4e8f901"})

@@ -1,4 +1,5 @@
 import {
+  Link,
   Outlet,
   useLocation,
   useNavigate,
@@ -159,6 +160,7 @@ export default function PortalLayout({
         <strong>{preview ? demoPeople[role] : user?.nombre}</strong>
         <small>{roleNames[role]}{role === "admin" && user?.departamento ? ` · ${({ incubadora: "Incubadora", innovatec: "InnovaTec", institucional: "Institucional" })[user.departamento]}` : ""}</small>
       </div>
+      {!preview && <Link className="text-button" to="/cuenta/contrasena">Cambiar contraseña</Link>}
       <button type="button" className="text-button" onClick={logout}>
         {preview ? "Salir de vista previa" : "Cerrar sesión"}
       </button>

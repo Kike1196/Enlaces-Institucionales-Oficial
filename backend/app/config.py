@@ -14,6 +14,13 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_algorithm: str = "HS256"
     jwt_expiration_minutes: int = 30
+    email_login_required: bool = False
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_starttls: bool = False
+    smtp_from: str = ""
+    smtp_username: str = ""
+    smtp_password: str = ""
 
     # Pagos
     stripe_secret_key: str = ""

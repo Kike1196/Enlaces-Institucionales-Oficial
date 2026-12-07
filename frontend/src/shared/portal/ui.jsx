@@ -33,8 +33,9 @@ export function Empty({ children = 'Todavía no hay registros para mostrar.' }) 
 export function Table({ headings, children, empty = false }) {
   return empty ? <Empty /> : <div className="table-scroll"><table><thead><tr>{headings.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 }
-export function Field({ label, children, ...props }) {
-  const id = useId();
+export function Field({ label, children, id: explicitId, ...props }) {
+  const generatedId = useId();
+  const id = explicitId ?? generatedId;
   if (!children && props.maxLength === undefined && (!props.type || ['text', 'search', 'email', 'password', 'tel'].includes(props.type))) props.maxLength = props.type === 'email' ? 254 : props.type === 'password' ? 72 : 160;
   return <label className="field" htmlFor={id}><span>{label}</span>{children ? <select id={id} {...props}>{children}</select> : <input id={id} {...props} />}</label>;
 }

@@ -86,21 +86,11 @@ export default function InstitutionalFooter({ navigation = true }) {
 
           <h2>Redes institucionales</h2>
           <ul className="social-placeholders">
-            {['Instagram', 'TikTok', 'WhatsApp', 'Facebook'].map(network => (
-              <li key={network}>
-                {contacts[network.toLowerCase()] ? (
-                  <a
-                    href={contacts[network.toLowerCase()]}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {network}
-                  </a>
-                ) : (
-                  <span>{network}: Próximamente</span>
-                )}
-              </li>
-            ))}
+            <li><a href="https://www.facebook.com/profile.php?id=61594633375252"
+              target="_blank" rel="noopener noreferrer">Facebook</a></li>
+            <li>{contacts.instagram ? (
+              <a href={contacts.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
+            ) : 'Instagram (pendiente)'}</li>
           </ul>
         </div>
       </div>

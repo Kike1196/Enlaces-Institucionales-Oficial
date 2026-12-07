@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, String, DateTime, Enum, Integer, Index, func, column, CheckConstraint
+from sqlalchemy import Column, String, DateTime, Enum, Integer, ForeignKey, Index, func, column, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -30,3 +30,14 @@ class Usuario(Base):
 
     # Relación con proyectos
     proyectos = relationship("Proyecto", back_populates="propietario", cascade="all, delete-orphan")
+
+
+class CodigoCuenta(Base):
+    __tablename__ = "codigos_cuenta"
+
+    usuario_id = Column(UUID(as_uuid=True), ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True)
+    purpose = Column(String(12), primary_key=True)
+    digest = Column(String(64), nullable=False)
+    issued_at = Column(DateTime(timezone=True), nullable=False)
+    attempts_left = Column(Integer, nullable=False)
+    auth_version = Column(Integer, nullable=False)

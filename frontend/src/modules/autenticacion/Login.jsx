@@ -1,39 +1,85 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { jwtDecode } from 'jwt-decode';
 import BrandImage from '../../shared/BrandImage.jsx';
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import api from "../../shared/api/client.js";
-import { jwtDecode } from "jwt-decode";
-import { Form } from '../../shared/portal/ui.jsx';
+import api from '../../shared/api/client.js';
+import { Field, Form } from '../../shared/portal/ui.jsx';
 import { errorMessage } from '../../shared/portal/PortalContext.jsx';
 
-export default function Login() {
-  const [correo, setCorreo] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(false);
+const titles = {
+  login: 'Bienvenido de vuelta',
+  code: 'Verifica tu inicio de sesión',
+  recovery: 'Recupera tu contraseña',
+  reset: 'Crea una nueva contraseña',
+  change: 'Cambia tu contraseña',
+};
+
+export default function Login({ change = false }) {
+  const [step, setStep] = useState(change ? 'change' : 'login');
+  const [correo, setCorreo] = useState('');
+  const [error, setError] = useState('');
+  const { state } = useLocation();
+  const [notice, setNotice] = useState(state?.passwordChanged ? 'Tu contraseña se actualizó. Inicia sesión nuevamente.' : '');
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const newPassword = step === 'reset' || step === 'change';
 
-  async function manejarEnvio(e) {
-    e.preventDefault();
-    setError("");
-    setCargando(true);
+  function show(next) {
+    setError('');
+    setNotice('');
+    setStep(next);
+  }
 
+  async function submit(event) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setError('');
+    if (newPassword && values.password !== values.confirmacion) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    setBusy(true);
     try {
-      const { data } = await api.post("/auth/login", { correo, password });
-      localStorage.setItem("access_token", data.access_token);
-
-      // El backend regresa el rol dentro del JWT (claim "rol"); aquí lo
-      // decodificamos rápido para redirigir sin pedirlo de nuevo al servidor.
-      const payload = jwtDecode(data.access_token);
-      localStorage.setItem("rol", payload.rol);
-
-      if (payload.rol === "admin") navigate("/coordinador/inicio");
-      else if (payload.rol === "estudiante") navigate("/emprendedor/inicio");
-      else navigate("/externo/inicio");
+      if (step === 'recovery') {
+        const { data } = await api.post('/auth/recuperacion', { correo });
+        show('reset');
+        setNotice(data.mensaje);
+        return;
+      }
+      if (newPassword) {
+        if (step === 'change') {
+          await api.post('/auth/password', {
+            password_actual: values.password_actual, password: values.password,
+          });
+        } else {
+          await api.post('/auth/recuperacion/confirmar', {
+            correo, codigo: values.codigo, password: values.password,
+          });
+        }
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('rol');
+        show('login');
+        setNotice('Tu contraseña se actualizó. Inicia sesión nuevamente.');
+        if (change) navigate('/login', { replace: true, state: { passwordChanged: true } });
+        return;
+      }
+      const { data } = step === 'code'
+        ? await api.post('/auth/login/codigo', { correo, codigo: values.codigo })
+        : await api.post('/auth/login', { correo, password: values.password_actual });
+      if (data.codigo_requerido) {
+        show('code');
+        setNotice('Escribe el código enviado al correo registrado en tu cuenta.');
+        return;
+      }
+      const { rol } = jwtDecode(data.access_token);
+      localStorage.setItem('access_token', data.access_token);
+      localStorage.setItem('rol', rol);
+      const portal = { admin: 'coordinador', estudiante: 'emprendedor', externo: 'externo' };
+      navigate('/' + portal[rol] + '/inicio');
     } catch (err) {
       setError(errorMessage(err));
     } finally {
-      setCargando(false);
+      setBusy(false);
     }
   }
 
@@ -43,77 +89,54 @@ export default function Login() {
         <div className="auth-identity">
           <BrandImage priority sizes="(min-width: 768px) 25vw, 46vw" />
           <p className="brand-motto">Conectando ideas, generando oportunidades</p>
-          <Link className="auth-home" to="/">Volver al inicio</Link>
+          {change ? <button type="button" className="auth-home" onClick={() => navigate(-1)}>Volver</button>
+            : <Link className="auth-home" to="/">Volver al inicio</Link>}
         </div>
-
-        <div className="auth-card">
-          <h1 className="font-display text-2xl text-guinda-dark mb-6">
-            Bienvenido de vuelta
-          </h1>
-
-          <Form onSubmit={manejarEnvio} busy={cargando} className="space-y-5">
-            <div>
-              <label
-                htmlFor="correo"
-                className="block text-sm text-gray-700 mb-1"
-              >
-                Correo institucional
-              </label>
-              <input
-                id="correo"
-                type="email"
-                maxLength={254}
-                autoComplete="username"
-                required
-                placeholder="nombre@correo.com"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
-                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-institucional"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm text-gray-700 mb-1"
-              >
-                Contraseña
-              </label>
-              <input
-                id="password"
-                type="password"
-                maxLength={72}
-                autoComplete="current-password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-institucional"
-              />
-            </div>
-
-            {error && (
-              <p className="text-sm text-red-600" role="alert">
-                {error}
-              </p>
+        <section className="auth-card">
+          <h1 className="font-display text-2xl text-guinda-dark mb-6">{titles[step]}</h1>
+          {notice && <p role="status">{notice}</p>}
+          <Form key={step} onSubmit={submit} busy={busy} className="form-stack">
+            {(step === 'login' || step === 'recovery') && (
+              <Field label="Correo de tu cuenta" id="correo" name="correo" type="email" maxLength={254}
+                autoComplete="username" required value={correo} onChange={e => setCorreo(e.target.value)} />
             )}
-
-            <button
-              type="submit"
-              disabled={cargando}
-              className="w-full bg-guinda hover:bg-guinda-dark text-white rounded-md py-2.5 text-sm font-medium transition-colors disabled:opacity-60"
-            >
-              {cargando ? "Entrando..." : "Iniciar sesión"}
+            {(step === 'login' || step === 'change') && (
+              <Field label={change ? 'Contraseña actual' : 'Contraseña'} id="password" name="password_actual"
+                type="password" maxLength={72} autoComplete="current-password" required />
+            )}
+            {(step === 'code' || step === 'reset') && (
+              <Field label="Código de 8 dígitos" name="codigo" inputMode="numeric"
+                autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} required autoFocus />
+            )}
+            {newPassword && <>
+              <Field label="Nueva contraseña" name="password" type="password" minLength={8}
+                maxLength={72} autoComplete="new-password" required />
+              <Field label="Confirma la nueva contraseña" name="confirmacion" type="password"
+                minLength={8} maxLength={72} autoComplete="new-password" required />
+            </>}
+            {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+            <button type="submit" className="button" disabled={busy}>
+              {busy ? 'Procesando…' : ({
+                login: 'Iniciar sesión', code: 'Verificar código', recovery: 'Enviar código',
+                reset: 'Restablecer contraseña', change: 'Guardar contraseña',
+              })[step]}
             </button>
           </Form>
-            
-          <p className="text-center text-sm text-gray-600 mt-6">
-            ¿No tienes cuenta?{" "}
-            <Link to="/registro" className="text-institucional font-medium">
-              Regístrate aquí
-            </Link>
-          </p>
-        </div>
+          {!change && <div className="row mt-6">
+            {step === 'login' ? <>
+              <button className="text-button" type="button" disabled={busy} onClick={() => show('recovery')}>
+                ¿Olvidaste tu contraseña?
+              </button>
+              <Link to="/registro">Crear cuenta</Link>
+            </> : <>
+              <button className="text-button" type="button" disabled={busy} onClick={() => show('login')}>
+                Volver a iniciar sesión
+              </button>
+              {step === 'reset' && <button className="text-button" type="button" disabled={busy}
+                onClick={() => show('recovery')}>Solicitar otro código</button>}
+            </>}
+          </div>}
+        </section>
       </div>
     </div>
   );

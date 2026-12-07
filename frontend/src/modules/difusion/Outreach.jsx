@@ -98,7 +98,7 @@ const organigramaAreas = [
     ],
   },
   {
-    title: 'Oficina de Servicios Externos',
+    title: 'Jefatura de la Oficina de Servicios Externos',
     people: [
       ['Jessica Janeth de la Peña López', 'Responsable del Programa Dual'],
       ['Damián Sánchez Andrade', 'Responsable de Convenios'],
@@ -124,6 +124,25 @@ const organigramaAreas = [
   },
 ];
 
+const organigramaImage = `${import.meta.env?.BASE_URL || '/'}images/vinculacion-agosto-2026.webp.jpeg`;
+
+// Rectangles are measured against the reference image at 1500 × 1169.
+const portraits = [
+  [[431, 508, 66, 86], [444, 624, 55, 86], [442, 727, 57, 87], [443, 832, 58, 84], [424, 929, 77, 90]],
+  [[750, 629, 55, 82], [734, 741, 66, 82], [747, 846, 54, 81]],
+  [[1053, 509, 61, 87], [1043, 627, 65, 79], [1057, 733, 50, 71]],
+  [[1370, 510, 49, 84], [1363, 627, 53, 80], [1362, 726, 55, 80], [1360, 823, 56, 79]],
+];
+
+function OrganigramaPortrait({ crop: [x, y, width, height] }) {
+  return <span aria-hidden="true" className="organigrama-portrait" style={{
+    aspectRatio: `${width} / ${height}`,
+    backgroundImage: `url(${organigramaImage})`,
+    backgroundSize: `${150000 / width}% auto`,
+    backgroundPosition: `${100 * x / (1500 - width)}% ${100 * y / (1169 - height)}%`,
+  }} />;
+}
+
 function OrganigramaVinculacion() {
   return (
     <section className="organigrama-section" aria-labelledby="organigrama-title">
@@ -136,28 +155,35 @@ function OrganigramaVinculacion() {
         </p>
       </header>
 
-      <article className="organigrama-chief">
-        <span className="organigrama-role">Jefatura del Departamento</span>
-        <h3>Gloria Esthela Martínez Montemayor</h3>
-        <p>Gestión Tecnológica y Vinculación</p>
-        <div className="organigrama-assistant">
-          <strong>Elva Yadira González Trejo</strong>
-          <span>Auxiliar Administrativo</span>
-        </div>
-      </article>
+      <div className="organigrama-leadership">
+        <article className="organigrama-chief">
+          <div>
+            <h3>Gloria Esthela Martínez Montemayor</h3>
+            <p>Jefatura del Departamento de Gestión Tecnológica y Vinculación</p>
+          </div>
+          <OrganigramaPortrait crop={[752, 259, 67, 96]} />
+        </article>
+        <article className="organigrama-assistant">
+          <div>
+            <h3>Elva Yadira González Trejo</h3>
+            <p><span aria-label="Personal con plaza administrativa">★</span> Auxiliar administrativo</p>
+          </div>
+          <OrganigramaPortrait crop={[1083, 291, 66, 83]} />
+        </article>
+      </div>
 
       <div className="organigrama-grid">
-        {organigramaAreas.map((area) => (
+        {organigramaAreas.map((area, areaIndex) => (
           <article className="organigrama-area" key={area.title}>
             <h3>{area.title}</h3>
             <ul>
-              {area.people.map(([name, role, administrative]) => (
+              {area.people.map(([name, role, administrative], personIndex) => (
                 <li key={name}>
-                  <strong>{name}</strong>
-                  <p>{role}</p>
-                  {administrative && (
-                    <small>★ Personal con Plaza Administrativa</small>
-                  )}
+                  <div>
+                    <strong>{name}</strong>
+                    <p>{administrative && <span aria-label="Personal con plaza administrativa">★ </span>}{role}</p>
+                  </div>
+                  <OrganigramaPortrait crop={portraits[areaIndex][personIndex]} />
                 </li>
               ))}
             </ul>
@@ -165,18 +191,20 @@ function OrganigramaVinculacion() {
         ))}
       </div>
 
+      <p className="organigrama-legend">★ Personal con plaza administrativa</p>
+
       <figure className="organigrama-original">
         <figcaption>
           Organigrama institucional original · Agosto de 2026
         </figcaption>
         <a
-          href="/images/organigrama-vinculacion-agosto-2026.webp"
+          href={organigramaImage}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Abrir el organigrama institucional original"
         >
           <img
-            src="/images/organigrama-vinculacion-agosto-2026.webp"
+            src={organigramaImage}
             alt="Organigrama del Departamento de Gestión Tecnológica y Vinculación del Instituto Tecnológico de Saltillo, agosto de 2026"
             loading="lazy"
           />
@@ -219,6 +247,17 @@ export function PublicContact({ section = 'contacto' }) {
           }
         />
 
+        {section === 'privacidad' && (
+          <Panel title="Tecnológico Nacional de México">
+            <p><a href="https://www.tecnm.mx/menu/proteccion_datos_personales/Aviso_de_Privacidad_Integral.pdf?doc=1">
+              Consultar el Aviso de Privacidad Integral (PDF)
+            </a></p>
+            <p><a href="https://www.tecnm.mx/?a=&amp;vista=Proteccion_Datos_Personales">
+              Aviso simplificado y protección de datos personales del TecNM
+            </a></p>
+          </Panel>
+        )}
+
         {feedback(config, action)}
 
         {config.loading ? (
@@ -226,11 +265,8 @@ export function PublicContact({ section = 'contacto' }) {
         ) : (
           <>
             {section === 'privacidad' ? (
-              <Panel>
-                <p className="outreach-text">
-                  {config.data?.aviso_privacidad ||
-                    '[Por definir: aviso institucional aprobado]'}
-                </p>
+              config.data?.aviso_aprobado && <Panel title="Aviso aplicable a Enlaces Institucionales ITS">
+                <p className="outreach-text">{config.data.aviso_privacidad}</p>
               </Panel>
             ) : (
               <>
