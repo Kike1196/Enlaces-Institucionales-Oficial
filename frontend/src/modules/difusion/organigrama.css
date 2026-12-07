@@ -1,0 +1,170 @@
+/* Ajustes de legibilidad para las páginas de difusión y vinculación */
+.public-information,
+.outreach-workspace {
+  line-height: 1.75;
+}
+
+.public-information p,
+.outreach-workspace p {
+  line-height: 1.8;
+}
+
+.outreach-workspace {
+  gap: 1.75rem;
+}
+
+.outreach-workspace .form-stack {
+  gap: 1.25rem;
+}
+
+.vinculacion-description {
+  margin-bottom: 2rem;
+  line-height: 1.9;
+  white-space: pre-line;
+}
+
+/* Organigrama de Vinculación */
+.organigrama-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  margin-block: 2.5rem;
+  line-height: 1.75;
+}
+
+.organigrama-heading {
+  max-width: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.organigrama-eyebrow {
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.organigrama-heading h2 {
+  margin-block: 0.5rem 0.75rem;
+  line-height: 1.3;
+}
+
+.organigrama-chief {
+  padding: 2rem;
+  border: 1px solid var(--border, #d9dee7);
+  border-top: 5px solid #28618b;
+  border-radius: 14px;
+  text-align: center;
+  background: var(--surface, #fff);
+}
+
+.organigrama-role {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.organigrama-chief h3 {
+  margin-block: 0.75rem;
+  line-height: 1.4;
+}
+
+.organigrama-assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #d9dee7;
+}
+
+.organigrama-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.organigrama-area {
+  padding: 1.5rem;
+  border: 1px solid var(--border, #d9dee7);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+.organigrama-area h3 {
+  margin: 0 0 1.25rem;
+  line-height: 1.45;
+}
+
+.organigrama-area ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.organigrama-area li {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e6eaf0;
+}
+
+.organigrama-area li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.organigrama-area li strong {
+  display: block;
+  line-height: 1.5;
+}
+
+.organigrama-area li p {
+  margin: 0.4rem 0;
+  line-height: 1.65;
+}
+
+.organigrama-area li small {
+  color: #28618b;
+  font-weight: 600;
+}
+
+.organigrama-original {
+  margin: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--border, #d9dee7);
+  border-radius: 14px;
+}
+
+.organigrama-original figcaption {
+  margin-bottom: 1rem;
+  line-height: 1.6;
+}
+
+.organigrama-original img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.institutional-footer-contact {
+  line-height: 1.8;
+}
+
+.institutional-footer-contact p {
+  margin-block: 0 1rem;
+}
+
+@media (max-width: 700px) {
+  .organigrama-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .organigrama-chief,
+  .organigrama-area,
+  .organigrama-original {
+    padding: 1.1rem;
+  }
+}

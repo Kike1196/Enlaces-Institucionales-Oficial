@@ -47,15 +47,15 @@ export default function Landing() {
             </div>
             <div className="purpose-grid">
               <article>
-                <h3>Misión</h3>
-                <p>Formar profesionales integrales mediante educación tecnológica de calidad, con responsabilidad social y conocimientos científicos e innovadores que aporten al desarrollo sustentable de México.</p>
+                <h3>Misión departamental</h3>
+                <p>Fortalecer la formación integral de la comunidad tecnológica mediante la gestión, promoción y consolidación de vínculos estratégicos con los sectores productivo, educativo y social, que impulsen la innovación, la competitividad, el desarrollo sustentable y la proyección nacional e internacional del Instituto Tecnológico de Saltillo.</p>
               </article>
               <article>
-                <h3>Visión</h3>
-                <p>Alcanzar reconocimiento nacional e internacional por la calidad académica, los servicios y los procesos institucionales, así como por egresados competitivos que contribuyan al desarrollo del país.</p>
+                <h3>Visión departamental</h3>
+                <p>Ser reconocido a nivel nacional por la consolidación de alianzas estratégicas con los sectores productivo, educativo y social, que fortalezcan la formación profesional y la inserción laboral de sus estudiantes. Se distinguirá por la eficacia de sus programas de vinculación, innovación y emprendimiento, el impacto sustentable de sus proyectos en la comunidad y la ampliación de su proyección internacional mediante colaboraciones con instituciones y empresas de otros países.</p>
               </article>
             </div>
-            <p className="source-note">Síntesis de la misión y visión del ITS. <a href="https://saltillo.tecnm.mx/misionyvision" target="_blank" rel="noopener">Consultar el texto oficial completo<span className="sr-only"> (abre otra pestaña)</span> →</a>
+            <p className="source-note">Misión y visión del ITS. <a href="https://saltillo.tecnm.mx/misionyvision" target="_blank" rel="noopener">Consultar el texto oficial completo<span className="sr-only"> (abre otra pestaña)</span> →</a>
             </p>
           </div>
         </section>

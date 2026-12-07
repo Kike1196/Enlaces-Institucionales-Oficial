@@ -9,6 +9,7 @@ import { ImageGallery } from '../../shared/EditorialImages.jsx';
 import { useRemote, useAction } from '../innovatec/api.js';
 import PublicLayout from '../publico/PublicLayout.jsx';
 import './outreach.css';
+import './organigrama.css';
 
 const channels = ['Instagram', 'TikTok', 'WhatsApp', 'Facebook', 'docentes', 'coordinadores', 'salones'];
 const feedback = (remote, action) => <>{remote?.error && <p className="error" role="alert">{remote.error}</p>}{action?.error && <p className="error" role="alert">{action.error}</p>}{action?.notice && <p className="notice" role="status">{action.notice}</p>}</>;
@@ -62,11 +63,326 @@ export function ContactAdmin() {
   return <div className="outreach-workspace"><Heading eyebrow="COORDINACIÓN / VINCULACIÓN" title="Contacto institucional y configuración" />{feedback(config, action)}{config.loading ? <Skeleton /> : config.data && <Panel title="Información institucional"><Form key={config.data.version} className="form-stack" busy={action.busy} onSubmit={async event => { event.preventDefault(); const values = formValues(event); const payload = { version: config.data.version, vinculacion: values.vinculacion, contactos: Object.fromEntries(['correo', 'telefono', 'horario', 'instagram', 'tiktok', 'whatsapp', 'facebook'].map(key => [key, values[key]])) }; if (await action.run(async () => (await api.put('/portal/difusion/configuracion', payload)).data)) config.reload(); }}><TextArea label="Contenido de Vinculación (vacío: por definir)" name="vinculacion" maxLength={10000} defaultValue={config.data.vinculacion} /><Field label="Correo institucional (opcional)" name="correo" type="email" defaultValue={contacts.correo || ''} /><Field label="Teléfono (opcional)" name="telefono" type="tel" maxLength={20} defaultValue={contacts.telefono || ''} /><Field label="Horario (opcional)" name="horario" maxLength={300} defaultValue={contacts.horario || ''} />{['instagram', 'tiktok', 'whatsapp', 'facebook'].map(network => <Field key={network} label={`Enlace institucional de ${network} (opcional)`} name={network} type="url" maxLength={2000} defaultValue={contacts[network] || ''} />)}<p className="helper">Deja vacío lo que no tenga información institucional confirmada. El aviso de privacidad aprobado se configura desde Catálogo.</p><button className="button">Guardar información</button></Form></Panel>}<Panel title="Bandeja privada de contacto">{feedback(inbox)}<Field label="Estado" value={status} onChange={event => { setStatus(event.target.value); setOffset(0); }}><option value="">Todos</option><option value="nuevo">Nuevo</option><option value="atendido">Atendido</option></Field>{inbox.loading ? <Skeleton /> : <Table headings={['Fecha', 'Nombre / correo', 'Asunto', 'Estado', 'Acción']} empty={!inbox.data?.items.length}>{inbox.data?.items.map(item => <tr key={item.id}><td>{item.creado_en}</td><td>{item.nombre}<small>{item.correo}</small></td><td>{item.asunto}</td><td>{item.estado}</td><td><button className="text-button" onClick={() => setSelected(item)}>Revisar</button></td></tr>)}</Table>}<Pagination remote={inbox} offset={offset} setOffset={setOffset} /></Panel>{selected && <Panel title={selected.asunto}><p>{selected.nombre} · {selected.correo} · {selected.telefono || 'Sin teléfono'}</p><p className="outreach-text">{selected.mensaje}</p><Form key={selected.id} className="form-stack" busy={action.busy} onSubmit={async event => { event.preventDefault(); if (await action.run(async () => (await api.put(`/portal/difusion/contactos/${selected.id}`, { ...formValues(event), version: selected.version })).data, 'Estado de atención registrado. No se envió correo.')) { setSelected(null); inbox.reload(); } }}><Field label="Estado" name="estado" defaultValue={selected.estado}><option value="nuevo">Nuevo</option><option value="atendido">Atendido</option></Field><TextArea label="Nota interna de atención" name="nota" required defaultValue={selected.nota} /><button className="button">Guardar atención</button></Form></Panel>}</div>;
 }
 
-export function PublicContact({ section = 'contacto' }) {
-  const config = useRemote('/public/enlaces/configuracion'), action = useAction(), identity = useRef(uid());
-  const [received, setReceived] = useState(false), contacts = config.data?.contactos || {};
-  return <PublicLayout><div className="public-information landing-container outreach-workspace"><Heading eyebrow="ENLACES INSTITUCIONALES ITS" title={section === 'vinculacion' ? 'Vinculación' : section === 'privacidad' ? 'Aviso de privacidad' : 'Contacto institucional'} />{feedback(config, action)}{config.loading ? <Skeleton /> : <>{section === 'privacidad' ? <Panel><p className="outreach-text">{config.data?.aviso_privacidad || '[Por definir: aviso institucional aprobado]'}</p></Panel> : <><Panel>{section === 'vinculacion' && <p className="outreach-text">{config.data?.vinculacion || '[Por definir: acciones de vinculación institucional]'}</p>}<p>Instituto Tecnológico de Saltillo</p><p>{contacts.correo || '[Por definir: correo de contacto]'}</p><p>{contacts.telefono || '[Por definir: teléfono]'}</p><p>{contacts.horario || '[Por definir: horario de atención]'}</p></Panel><Panel title="Contacto institucional">{received ? <p role="status">Mensaje recibido. Folio: {identity.current}. Coordinación podrá revisarlo en el portal.</p> : !config.data?.aviso_aprobado ? <p>El formulario estará disponible al publicar el aviso de privacidad institucional aprobado.</p> : <Form className="form-stack" busy={action.busy} onSubmit={async event => { event.preventDefault(); const form = event.currentTarget, payload = { ...formValues(event), origen: section, acepto_privacidad: form.elements.acepto_privacidad.checked, version_aviso: config.data.version_aviso }; if (await action.run(async () => (await api.post(`/public/enlaces/contacto/${identity.current}`, payload)).data, 'Mensaje recibido.')) setReceived(true); }}><Field label="Nombre" name="nombre" required /><Field label="Correo electrónico" name="correo" type="email" required /><Field label="Teléfono (opcional)" name="telefono" type="tel" maxLength={20} /><Field label="Asunto" name="asunto" required /><TextArea label="Mensaje" name="mensaje" required /><details><summary>Aviso de privacidad</summary><p className="outreach-text">{config.data.aviso_privacidad}</p></details><label className="checkbox-label"><input type="checkbox" name="acepto_privacidad" required />Acepto el aviso de privacidad institucional.</label><button className="button">Enviar mensaje al portal</button></Form>}</Panel></>}</>}</div></PublicLayout>;
+const DEFAULT_VINCULACION = `El Instituto Tecnológico de Saltillo, a través del Departamento de Gestión Tecnológica y Vinculación, promueve la colaboración entre la comunidad tecnológica, el sector empresarial y diferentes organizaciones.
+
+Entre sus principales acciones se encuentran:
+
+• Vinculación con empresas e instituciones.
+• Desarrollo de proyectos de emprendimiento e innovación.
+• Asesoría y acompañamiento para la creación de empresas.
+• Programas de servicio social.
+• Gestión de prácticas profesionales.
+• Difusión de oportunidades laborales.
+• Colaboración en actividades académicas y empresariales.`;
+
+const DEFAULT_CONTACT = {
+  correos: [
+    'maria.ro@saltillo.tecnm.mx',
+    'rosario.er@saltillo.tecnm.mx',
+    'incubadora.its@itsaltillo.edu.mx',
+  ],
+  telefono: '844 288 9460 ext. 1010',
+  horario: 'Consultar directamente con el Departamento de Gestión Tecnológica y Vinculación.',
+};
+
+
+const organigramaAreas = [
+  {
+    title: 'Oficina de Prácticas y Promoción Profesional',
+    people: [
+      ['Eunice Raziel Carranza Mellado', 'Jefatura de oficina'],
+      ['Antonio Escobedo Bocardo', 'Responsable del Centro de Competitividad Académica Institucional'],
+      ['Oliverio Durán Reyna', 'Responsable de Seguimiento a la Actualización Docente'],
+      ['Perla Cecilia Salinas Coronado', 'Responsable de Seguimiento de Egresados', true],
+      ['Adrián Alejandro Hernández Vicuña', 'Responsable Administrativo del Centro de Competitividad Institucional', true],
+    ],
+  },
+  {
+    title: 'Oficina de Servicios Externos',
+    people: [
+      ['Jessica Janeth de la Peña López', 'Responsable del Programa Dual'],
+      ['Damián Sánchez Andrade', 'Responsable de Convenios'],
+      ['Edgar Eduardo López López', 'Responsable de Visitas Industriales'],
+    ],
+  },
+  {
+    title: 'Servicio Social y Desarrollo Comunitario',
+    people: [
+      ['Ada Paulina Mora González', 'Jefatura de Servicio Social y Desarrollo Comunitario'],
+      ['Fátima Montserrat Domínguez Fraga', 'Responsable del Seguimiento a Alumnos', true],
+      ['Lidia Araceli Flores Villa', 'Responsable del Seguimiento a Dependencias', true],
+    ],
+  },
+  {
+    title: 'Coordinación de Enlace Institucional',
+    people: [
+      ['María Emilia Rosas Ordaz', 'Coordinación de Enlace Institucional'],
+      ['Adriana Monserrat Gómez Ramos', 'Responsable Institucional de InnovaTecNM'],
+      ['Rosario Adriana Encina Rodríguez', 'Responsable del Centro de Emprendimiento e Innovación'],
+      ['Luis Humberto Hernández Flores', 'Responsable de Seguimiento de Proyectos Institucionales'],
+    ],
+  },
+];
+
+function OrganigramaVinculacion() {
+  return (
+    <section className="organigrama-section" aria-labelledby="organigrama-title">
+      <header className="organigrama-heading">
+        <p className="organigrama-eyebrow">INSTITUTO TECNOLÓGICO DE SALTILLO</p>
+        <h2 id="organigrama-title">Organigrama de Vinculación</h2>
+        <p>
+          Departamento de Gestión Tecnológica y Vinculación.
+          Actualización institucional: agosto de 2026.
+        </p>
+      </header>
+
+      <article className="organigrama-chief">
+        <span className="organigrama-role">Jefatura del Departamento</span>
+        <h3>Gloria Esthela Martínez Montemayor</h3>
+        <p>Gestión Tecnológica y Vinculación</p>
+        <div className="organigrama-assistant">
+          <strong>Elva Yadira González Trejo</strong>
+          <span>Auxiliar Administrativo</span>
+        </div>
+      </article>
+
+      <div className="organigrama-grid">
+        {organigramaAreas.map((area) => (
+          <article className="organigrama-area" key={area.title}>
+            <h3>{area.title}</h3>
+            <ul>
+              {area.people.map(([name, role, administrative]) => (
+                <li key={name}>
+                  <strong>{name}</strong>
+                  <p>{role}</p>
+                  {administrative && (
+                    <small>★ Personal con Plaza Administrativa</small>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+
+      <figure className="organigrama-original">
+        <figcaption>
+          Organigrama institucional original · Agosto de 2026
+        </figcaption>
+        <a
+          href="/images/organigrama-vinculacion-agosto-2026.webp"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Abrir el organigrama institucional original"
+        >
+          <img
+            src="/images/organigrama-vinculacion-agosto-2026.webp"
+            alt="Organigrama del Departamento de Gestión Tecnológica y Vinculación del Instituto Tecnológico de Saltillo, agosto de 2026"
+            loading="lazy"
+          />
+        </a>
+      </figure>
+    </section>
+  );
 }
+
+
+export function PublicContact({ section = 'contacto' }) {
+  const config = useRemote('/public/enlaces/configuracion');
+  const action = useAction();
+  const identity = useRef(uid());
+
+  const [received, setReceived] = useState(false);
+  const contacts = config.data?.contactos || {};
+
+  const correos = contacts.correo
+  ? [contacts.correo]
+  : DEFAULT_CONTACT.correos;  
+  const telefono = contacts.telefono || DEFAULT_CONTACT.telefono;
+  const horario = contacts.horario || DEFAULT_CONTACT.horario;
+
+  const vinculacion =
+    config.data?.vinculacion || DEFAULT_VINCULACION;
+
+  return (
+    <PublicLayout>
+      <div className="public-information landing-container outreach-workspace">
+
+        <Heading
+          eyebrow="ENLACES INSTITUCIONALES ITS"
+          title={
+            section === 'vinculacion'
+              ? 'Vinculación institucional'
+              : section === 'privacidad'
+                ? 'Aviso de privacidad'
+                : 'Contacto institucional'
+          }
+        />
+
+        {feedback(config, action)}
+
+        {config.loading ? (
+          <Skeleton />
+        ) : (
+          <>
+            {section === 'privacidad' ? (
+              <Panel>
+                <p className="outreach-text">
+                  {config.data?.aviso_privacidad ||
+                    '[Por definir: aviso institucional aprobado]'}
+                </p>
+              </Panel>
+            ) : (
+              <>
+                <Panel title="Instituto Tecnológico de Saltillo">
+
+                  {section === 'vinculacion' && (
+                    <>
+                      <div
+                        className="outreach-text vinculacion-description"
+                        style={{ whiteSpace: 'pre-line' }}
+                      >
+                        {vinculacion}
+                      </div>
+                      <OrganigramaVinculacion />
+                    </>
+                  )}
+
+                  <h3>Departamento de Gestión Tecnológica y Vinculación</h3>
+
+                <div className="institutional-email-list">
+                  <strong>Correos institucionales:</strong>
+                  <ul>
+                    {correos.map(email => (
+                      <li key={email}>
+                        <a href={`mailto:${email}`}>{email}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                  <p>
+                    <strong>Teléfono:</strong>{' '}
+                    <a href="tel:+528442889460">{telefono}</a>
+                  </p>
+
+                  <p>
+                    <strong>Horario de atención:</strong> {horario}
+                  </p>
+
+                  <p>
+                    <strong>Dirección:</strong>
+                    <br />
+                    Blvd. Venustiano Carranza #2400,
+                    Col. Tecnológico,
+                    C.P. 25280,
+                    Saltillo, Coahuila, México.
+                  </p>
+
+                </Panel>
+
+                <Panel title="Contacto institucional">
+
+                  {received ? (
+                    <p role="status">
+                      Mensaje recibido. Folio: {identity.current}.
+                      Coordinación podrá revisarlo en el portal.
+                    </p>
+                  ) : !config.data?.aviso_aprobado ? (
+                    <p>
+                      El formulario estará disponible al publicar
+                      el aviso de privacidad institucional aprobado.
+                    </p>
+                  ) : (
+                    <Form
+                      className="form-stack"
+                      busy={action.busy}
+                      onSubmit={async event => {
+                        event.preventDefault();
+
+                        const form = event.currentTarget;
+
+                        const payload = {
+                          ...formValues(event),
+                          origen: section,
+                          acepto_privacidad:
+                            form.elements.acepto_privacidad.checked,
+                          version_aviso: config.data.version_aviso,
+                        };
+
+                        if (
+                          await action.run(
+                            async () =>
+                              (
+                                await api.post(
+                                  `/public/enlaces/contacto/${identity.current}`,
+                                  payload
+                                )
+                              ).data,
+                            'Mensaje recibido.'
+                          )
+                        ) {
+                          setReceived(true);
+                        }
+                      }}
+                    >
+                      <Field label="Nombre" name="nombre" required />
+
+                      <Field
+                        label="Correo electrónico"
+                        name="correo"
+                        type="email"
+                        required
+                      />
+
+                      <Field
+                        label="Teléfono (opcional)"
+                        name="telefono"
+                        type="tel"
+                        maxLength={20}
+                      />
+
+                      <Field label="Asunto" name="asunto" required />
+
+                      <TextArea
+                        label="Mensaje"
+                        name="mensaje"
+                        required
+                      />
+
+                      <details>
+                        <summary>Aviso de privacidad</summary>
+                        <p className="outreach-text">
+                          {config.data.aviso_privacidad}
+                        </p>
+                      </details>
+
+                      <label className="checkbox-label">
+                        <input
+                          type="checkbox"
+                          name="acepto_privacidad"
+                          required
+                        />
+                        Acepto el aviso de privacidad institucional.
+                      </label>
+
+                      <button className="button">
+                        Enviar mensaje al portal
+                      </button>
+                    </Form>
+                  )}
+
+                </Panel>
+              </>
+            )}
+          </>
+        )}
+
+      </div>
+    </PublicLayout>
+  );
+}
+
 
 export function PublicFAQ({ section }) {
   const remote = useRemote(`/public/enlaces/preguntas?seccion=${section}`);
