@@ -267,7 +267,12 @@ campus Saltillo. Revisa las notas de atribución incluidas con los assets en
 
 ### Correo de acceso y recuperación
 
-Configura `SMTP_HOST`, `SMTP_FROM`, `SMTP_PORT`, `SMTP_USERNAME` y
+En Render puedes enviar por HTTPS con `SENDGRID_API_KEY` y
+`SENDGRID_FROM` (remitente verificado en SendGrid). Configura ambas variables en
+**Environment** y guarda la clave como secreto. Esta opción funciona en el plan
+gratuito de Render, que bloquea los puertos SMTP habituales.
+
+Para un servidor con salida SMTP, configura `SMTP_HOST`, `SMTP_FROM`, `SMTP_PORT`, `SMTP_USERNAME` y
 `SMTP_PASSWORD` en el entorno del backend. Guarda las credenciales en el
 gestor de secretos del despliegue. La conexión usa TLS implícito por defecto
 (puerto 465). Si tu proveedor usa STARTTLS, configura

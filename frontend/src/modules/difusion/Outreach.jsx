@@ -215,6 +215,24 @@ function OrganigramaVinculacion() {
 }
 
 
+export function PublicPrivacy() {
+  return (
+    <PublicLayout>
+      <div className="public-information landing-container outreach-workspace">
+        <Heading eyebrow="ENLACES INSTITUCIONALES ITS" title="Aviso de privacidad" />
+        <Panel title="Tecnológico Nacional de México">
+          <p><a href="https://www.tecnm.mx/menu/proteccion_datos_personales/Aviso_de_Privacidad_Integral.pdf?doc=1">
+            Consultar el Aviso de Privacidad Integral (PDF)
+          </a></p>
+          <p><a href="https://www.tecnm.mx/?a=&amp;vista=Proteccion_Datos_Personales">
+            Aviso simplificado y protección de datos personales del TecNM
+          </a></p>
+        </Panel>
+      </div>
+    </PublicLayout>
+  );
+}
+
 export function PublicContact({ section = 'contacto' }) {
   const config = useRemote('/public/enlaces/configuracion');
   const action = useAction();
@@ -238,25 +256,8 @@ export function PublicContact({ section = 'contacto' }) {
 
         <Heading
           eyebrow="ENLACES INSTITUCIONALES ITS"
-          title={
-            section === 'vinculacion'
-              ? 'Vinculación institucional'
-              : section === 'privacidad'
-                ? 'Aviso de privacidad'
-                : 'Contacto institucional'
-          }
+          title={section === 'vinculacion' ? 'Vinculación institucional' : 'Contacto institucional'}
         />
-
-        {section === 'privacidad' && (
-          <Panel title="Tecnológico Nacional de México">
-            <p><a href="https://www.tecnm.mx/menu/proteccion_datos_personales/Aviso_de_Privacidad_Integral.pdf?doc=1">
-              Consultar el Aviso de Privacidad Integral (PDF)
-            </a></p>
-            <p><a href="https://www.tecnm.mx/?a=&amp;vista=Proteccion_Datos_Personales">
-              Aviso simplificado y protección de datos personales del TecNM
-            </a></p>
-          </Panel>
-        )}
 
         {feedback(config, action)}
 
@@ -264,153 +265,145 @@ export function PublicContact({ section = 'contacto' }) {
           <Skeleton />
         ) : (
           <>
-            {section === 'privacidad' ? (
-              config.data?.aviso_aprobado && <Panel title="Aviso aplicable a Enlaces Institucionales ITS">
-                <p className="outreach-text">{config.data.aviso_privacidad}</p>
-              </Panel>
-            ) : (
-              <>
-                <Panel title="Instituto Tecnológico de Saltillo">
+            <Panel title="Instituto Tecnológico de Saltillo">
 
-                  {section === 'vinculacion' && (
-                    <>
-                      <div
-                        className="outreach-text vinculacion-description"
-                        style={{ whiteSpace: 'pre-line' }}
-                      >
-                        {vinculacion}
-                      </div>
-                      <OrganigramaVinculacion />
-                    </>
-                  )}
+              {section === 'vinculacion' && (
+                <>
+                  <div
+                    className="outreach-text vinculacion-description"
+                    style={{ whiteSpace: 'pre-line' }}
+                  >
+                    {vinculacion}
+                  </div>
+                  <OrganigramaVinculacion />
+                </>
+              )}
 
-                  <h3>Departamento de Gestión Tecnológica y Vinculación</h3>
+              <h3>Departamento de Gestión Tecnológica y Vinculación</h3>
 
-                <div className="institutional-email-list">
-                  <strong>Correos institucionales:</strong>
-                  <ul>
-                    {correos.map(email => (
-                      <li key={email}>
-                        <a href={`mailto:${email}`}>{email}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+            <div className="institutional-email-list">
+              <strong>Correos institucionales:</strong>
+              <ul>
+                {correos.map(email => (
+                  <li key={email}>
+                    <a href={`mailto:${email}`}>{email}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-                  <p>
-                    <strong>Teléfono:</strong>{' '}
-                    <a href="tel:+528442889460">{telefono}</a>
-                  </p>
+              <p>
+                <strong>Teléfono:</strong>{' '}
+                <a href="tel:+528442889460">{telefono}</a>
+              </p>
 
-                  <p>
-                    <strong>Horario de atención:</strong> {horario}
-                  </p>
+              <p>
+                <strong>Horario de atención:</strong> {horario}
+              </p>
 
-                  <p>
-                    <strong>Dirección:</strong>
-                    <br />
-                    Blvd. Venustiano Carranza #2400,
-                    Col. Tecnológico,
-                    C.P. 25280,
-                    Saltillo, Coahuila, México.
-                  </p>
+              <p>
+                <strong>Dirección:</strong>
+                <br />
+                Blvd. Venustiano Carranza #2400,
+                Col. Tecnológico,
+                C.P. 25280,
+                Saltillo, Coahuila, México.
+              </p>
 
-                </Panel>
+            </Panel>
 
-                <Panel title="Contacto institucional">
+            <Panel title="Contacto institucional">
 
-                  {received ? (
-                    <p role="status">
-                      Mensaje recibido. Folio: {identity.current}.
-                      Coordinación podrá revisarlo en el portal.
+              {received ? (
+                <p role="status">
+                  Mensaje recibido. Folio: {identity.current}.
+                  Coordinación podrá revisarlo en el portal.
+                </p>
+              ) : !config.data?.aviso_aprobado ? (
+                <p>
+                  El formulario estará disponible al publicar
+                  el aviso de privacidad institucional aprobado.
+                </p>
+              ) : (
+                <Form
+                  className="form-stack"
+                  busy={action.busy}
+                  onSubmit={async event => {
+                    event.preventDefault();
+
+                    const form = event.currentTarget;
+
+                    const payload = {
+                      ...formValues(event),
+                      origen: section,
+                      acepto_privacidad:
+                        form.elements.acepto_privacidad.checked,
+                      version_aviso: config.data.version_aviso,
+                    };
+
+                    if (
+                      await action.run(
+                        async () =>
+                          (
+                            await api.post(
+                              `/public/enlaces/contacto/${identity.current}`,
+                              payload
+                            )
+                          ).data,
+                        'Mensaje recibido.'
+                      )
+                    ) {
+                      setReceived(true);
+                    }
+                  }}
+                >
+                  <Field label="Nombre" name="nombre" required />
+
+                  <Field
+                    label="Correo electrónico"
+                    name="correo"
+                    type="email"
+                    required
+                  />
+
+                  <Field
+                    label="Teléfono (opcional)"
+                    name="telefono"
+                    type="tel"
+                    maxLength={20}
+                  />
+
+                  <Field label="Asunto" name="asunto" required />
+
+                  <TextArea
+                    label="Mensaje"
+                    name="mensaje"
+                    required
+                  />
+
+                  <details>
+                    <summary>Aviso de privacidad</summary>
+                    <p className="outreach-text">
+                      {config.data.aviso_privacidad}
                     </p>
-                  ) : !config.data?.aviso_aprobado ? (
-                    <p>
-                      El formulario estará disponible al publicar
-                      el aviso de privacidad institucional aprobado.
-                    </p>
-                  ) : (
-                    <Form
-                      className="form-stack"
-                      busy={action.busy}
-                      onSubmit={async event => {
-                        event.preventDefault();
+                  </details>
 
-                        const form = event.currentTarget;
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      name="acepto_privacidad"
+                      required
+                    />
+                    Acepto el aviso de privacidad institucional.
+                  </label>
 
-                        const payload = {
-                          ...formValues(event),
-                          origen: section,
-                          acepto_privacidad:
-                            form.elements.acepto_privacidad.checked,
-                          version_aviso: config.data.version_aviso,
-                        };
+                  <button className="button">
+                    Enviar mensaje al portal
+                  </button>
+                </Form>
+              )}
 
-                        if (
-                          await action.run(
-                            async () =>
-                              (
-                                await api.post(
-                                  `/public/enlaces/contacto/${identity.current}`,
-                                  payload
-                                )
-                              ).data,
-                            'Mensaje recibido.'
-                          )
-                        ) {
-                          setReceived(true);
-                        }
-                      }}
-                    >
-                      <Field label="Nombre" name="nombre" required />
-
-                      <Field
-                        label="Correo electrónico"
-                        name="correo"
-                        type="email"
-                        required
-                      />
-
-                      <Field
-                        label="Teléfono (opcional)"
-                        name="telefono"
-                        type="tel"
-                        maxLength={20}
-                      />
-
-                      <Field label="Asunto" name="asunto" required />
-
-                      <TextArea
-                        label="Mensaje"
-                        name="mensaje"
-                        required
-                      />
-
-                      <details>
-                        <summary>Aviso de privacidad</summary>
-                        <p className="outreach-text">
-                          {config.data.aviso_privacidad}
-                        </p>
-                      </details>
-
-                      <label className="checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="acepto_privacidad"
-                          required
-                        />
-                        Acepto el aviso de privacidad institucional.
-                      </label>
-
-                      <button className="button">
-                        Enviar mensaje al portal
-                      </button>
-                    </Form>
-                  )}
-
-                </Panel>
-              </>
-            )}
+            </Panel>
           </>
         )}
 

@@ -1,9 +1,13 @@
 import hmac
+import json
+import logging
 import secrets
 import smtplib
 import ssl
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 from fastapi import HTTPException
 
@@ -12,39 +16,73 @@ from app.models.usuario import CodigoCuenta
 
 EXPIRATION = timedelta(minutes=10)
 RESEND_INTERVAL = timedelta(minutes=1)
+logger = logging.getLogger(__name__)
 
 
 def require_mail():
-    if not settings.smtp_host or not settings.smtp_from:
+    configured = (settings.sendgrid_api_key and settings.sendgrid_from) or (
+        settings.smtp_host and settings.smtp_from
+    )
+    if not configured:
         raise HTTPException(503, "El envío de correo todavía no está disponible.")
 
 
 def send_code(recipient, purpose, code):
-    message = EmailMessage()
-    message["From"] = settings.smtp_from
-    message["To"] = recipient
-    message["Subject"] = (
-        "Código de inicio de sesión" if purpose == "login" else "Recuperación de contraseña"
-    )
-    message.set_content(
+    subject = "Código de inicio de sesión" if purpose == "login" else "Recuperación de contraseña"
+    body = (
         f"Tu código de Enlaces Institucionales ITS es {code}. "
         "Vence en 10 minutos y solo se puede usar una vez. "
         "Si no lo solicitaste, puedes ignorar este correo."
     )
-    context = ssl.create_default_context()
     try:
-        if settings.smtp_starttls:
-            client = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8)
+        if settings.sendgrid_api_key and settings.sendgrid_from:
+            send_via_sendgrid(recipient, subject, body)
         else:
-            client = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=8, context=context)
-        with client:
-            if settings.smtp_starttls:
-                client.starttls(context=context)
-            if settings.smtp_username:
-                client.login(settings.smtp_username, settings.smtp_password)
-            client.send_message(message)
-    except (OSError, smtplib.SMTPException, ValueError):
+            send_via_smtp(recipient, subject, body)
+    except HTTPError as error:
+        with error:
+            logger.warning("SendGrid rechazó el envío de un código (HTTP %s).", error.code)
         raise HTTPException(503, "El servicio de correo no está disponible. Inténtalo más tarde.") from None
+    except (OSError, ValueError) as error:
+        logger.warning("Falló el envío de un código (%s).", type(error).__name__)
+        raise HTTPException(503, "El servicio de correo no está disponible. Inténtalo más tarde.") from None
+
+
+def send_via_sendgrid(recipient, subject, body):
+    request = Request(
+        "https://api.sendgrid.com/v3/mail/send",
+        data=json.dumps({
+            "personalizations": [{"to": [{"email": recipient}]}],
+            "from": {"email": settings.sendgrid_from},
+            "subject": subject,
+            "content": [{"type": "text/plain", "value": body}],
+            "tracking_settings": {"open_tracking": {"enable": False}},
+        }).encode(),
+        headers={"Authorization": f"Bearer {settings.sendgrid_api_key}", "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(request, timeout=8) as response:
+        if response.status != 202:
+            raise OSError("SendGrid no aceptó el mensaje")
+
+
+def send_via_smtp(recipient, subject, body):
+    message = EmailMessage()
+    message["From"] = settings.smtp_from
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    context = ssl.create_default_context()
+    if settings.smtp_starttls:
+        client = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8)
+    else:
+        client = smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=8, context=context)
+    with client:
+        if settings.smtp_starttls:
+            client.starttls(context=context)
+        if settings.smtp_username:
+            client.login(settings.smtp_username, settings.smtp_password)
+        client.send_message(message)
 
 
 def code_digest(user, purpose, issued_at, code):

@@ -17,6 +17,7 @@ import './shared/portal/portal.css';
 const OutreachAdmin = lazyPage(() => import('./modules/difusion/Outreach.jsx'), 'OutreachAdmin');
 const ContactAdmin = lazyPage(() => import('./modules/difusion/Outreach.jsx'), 'ContactAdmin');
 const PublicContact = lazyPage(() => import('./modules/difusion/Outreach.jsx'), 'PublicContact');
+const PublicPrivacy = lazyPage(() => import('./modules/difusion/Outreach.jsx'), 'PublicPrivacy');
 const PublicOutreach = lazyPage(() => import('./modules/difusion/Outreach.jsx'), 'PublicOutreach');
 const PublicEvents = lazyPage(() => import('./modules/difusion/Outreach.jsx'), 'PublicEvents');
 const Login = lazyPage(() => import('./modules/autenticacion/Login.jsx'), 'default');
@@ -139,7 +140,7 @@ export function AppRoutes({ enablePreview = false }) {
     <Route path="/innovatec/equipos" element={<RutaProtegida rolesPermitidos={['admin', 'estudiante']} departamentosPermitidos={['innovatec']}><InnovaAlias /></RutaProtegida>} />
     <Route path="/innovatec/equipos/:id" element={<RutaProtegida rolesPermitidos={['admin', 'estudiante']} departamentosPermitidos={['innovatec']}><InnovaAlias /></RutaProtegida>} />
     {['diplomas', 'seguimiento'].map(section => <Route key={section} path={`/innovatec/${section}`} element={<RutaProtegida rolesPermitidos={['admin']} departamentosPermitidos={['innovatec']}><InnovaAlias section={section} /></RutaProtegida>} />)}
-    <Route path="/aviso-de-privacidad" element={<PublicContact section="privacidad" />} />
+    <Route path="/aviso-de-privacidad" element={<PublicPrivacy />} />
     {enablePreview && <Route path="/vista-previa" element={<Navigate to="/vista-previa/emprendedor/inicio" replace />} />}
     {(enablePreview ? [false, true] : [false]).flatMap(preview => ['estudiante', 'admin', 'externo'].map(role => portalRoutes(role, preview)))}
     {(enablePreview ? [false, true] : [false]).map(preview => <Route key={`innovation-${preview}`} path={`${preview ? '/vista-previa' : ''}/innovatecnm`} element={preview ? <InnovationLayout preview /> : <RutaProtegida rolesPermitidos={['admin', 'estudiante']} departamentosPermitidos={['innovatec']}><InnovationLayout /></RutaProtegida>}>

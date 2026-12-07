@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expiration_minutes: int = 30
     email_login_required: bool = False
+    sendgrid_api_key: str = ""
+    sendgrid_from: str = ""
     smtp_host: str = ""
     smtp_port: int = 465
     smtp_starttls: bool = False
