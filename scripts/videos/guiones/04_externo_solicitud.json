@@ -1,0 +1,52 @@
+{
+  "archivo": "04_externo_solicitud.mp4",
+  "escenas": [
+    {
+      "id": "sesión",
+      "narracion": "Inicia sesión con tu cuenta de Externo y entra a Solicitar ingreso. En Nueva solicitud encontrarás el Formato de registro de la Incubadora.",
+      "pasos": [
+        "open_login",
+        "enter_external",
+        "external_open"
+      ]
+    },
+    {
+      "id": "datos",
+      "narracion": "Captura los datos del solicitante y el Nombre del proyecto o Razón social. Describe el problema que quieres resolver y el producto o servicio que propones.",
+      "pasos": [
+        "external_person",
+        "external_project"
+      ]
+    },
+    {
+      "id": "anexos",
+      "narracion": "Completa los campos marcados con asterisco y adjunta los requisitos. El sistema admite PDF, PNG o JPG de hasta dos megabytes por archivo. Usa Guardar borrador para continuar después.",
+      "pasos": [
+        "external_annexes",
+        "external_draft"
+      ]
+    },
+    {
+      "id": "revisión",
+      "narracion": "Cuando el formato esté completo, pulsa Enviar a revisión. El estado Pendiente indica que coordinación recibió tus datos y anexos.",
+      "pasos": [
+        "external_review"
+      ]
+    },
+    {
+      "id": "solicitud",
+      "narracion": "Con el formato aprobado, vuelve a Solicitar ingreso y pulsa Enviar solicitud de proyecto. En Estado de mi solicitud puedes comprobar que la propuesta está En revisión.",
+      "pasos": [
+        "external_approved",
+        "external_submit"
+      ]
+    },
+    {
+      "id": "seguimiento",
+      "narracion": "Si coordinación aprueba la propuesta, tu cuenta pasa a Emprendedor y se crea el proyecto. Pulsa Actualizar datos para continuar con el nuevo acceso.",
+      "pasos": [
+        "external_status"
+      ]
+    }
+  ]
+}

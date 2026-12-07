@@ -1,0 +1,45 @@
+{
+  "archivo": "01_acceso_y_exploracion.mp4",
+  "escenas": [
+    {
+      "id": "inicio",
+      "narracion": "Bienvenido a Enlaces Institucionales del Tec de Saltillo. Desde Inicio puedes explorar los programas, consultar el boletín y encontrar actividades para tu proyecto.",
+      "pasos": [
+        "public_home"
+      ]
+    },
+    {
+      "id": "eventos",
+      "narracion": "En el menú, elige Eventos. Abre Ver detalle para consultar la fecha y los datos de la actividad. Con Consultar inscripción puedes continuar cuando el registro está abierto.",
+      "pasos": [
+        "public_events",
+        "public_event_detail"
+      ]
+    },
+    {
+      "id": "incubadora",
+      "narracion": "En Incubadora de Empresas verás las etapas de acompañamiento. Abre Catálogo para conocer los servicios, o Registra tu proyecto cuando quieras comenzar.",
+      "pasos": [
+        "public_incubator",
+        "public_catalog"
+      ]
+    },
+    {
+      "id": "registro",
+      "narracion": "Desde Iniciar sesión, pulsa Regístrate aquí. Elige Emprendedor, estudiante del ITS, o Externo. Completa Nombre completo, Correo y Contraseña. En este ejemplo creamos una cuenta externa.",
+      "pasos": [
+        "signup_open",
+        "signup_fill",
+        "signup_submit"
+      ]
+    },
+    {
+      "id": "sesión",
+      "narracion": "En la pantalla de acceso, escribe tu correo y contraseña y pulsa Iniciar sesión. El portal abre el inicio de tu cuenta. Para terminar, usa Cerrar sesión.",
+      "pasos": [
+        "enter_signup",
+        "logout"
+      ]
+    }
+  ]
+}

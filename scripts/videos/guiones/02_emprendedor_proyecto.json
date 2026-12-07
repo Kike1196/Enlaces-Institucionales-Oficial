@@ -1,0 +1,70 @@
+{
+  "archivo": "02_emprendedor_proyecto.mp4",
+  "escenas": [
+    {
+      "id": "sesión",
+      "narracion": "Inicia sesión con tu cuenta de Emprendedor. En Proyectos, pulsa Nuevo proyecto para abrir el formato de registro inicial.",
+      "pasos": [
+        "open_login",
+        "enter_student",
+        "project_open"
+      ]
+    },
+    {
+      "id": "captura",
+      "narracion": "Captura tu Teléfono o WhatsApp y selecciona tu Perfil. En este ejemplo usamos Egresado. Escribe el Nombre del proyecto o negocio, el Giro y la Etapa actual. Describe el problema, qué ofreces y quiénes serán tus clientes.",
+      "pasos": [
+        "project_contact",
+        "project_description"
+      ]
+    },
+    {
+      "id": "registro",
+      "narracion": "Elige al menos una necesidad de apoyo. Escribe el objetivo, acepta el aviso de privacidad y pulsa Registrar proyecto. El portal abre la calculadora de la ruta emprendedora.",
+      "pasos": [
+        "project_needs",
+        "project_submit"
+      ]
+    },
+    {
+      "id": "expediente",
+      "narracion": "En Proyectos, encuentra el registro que acabas de crear y pulsa Ver. Desde el expediente puedes consultar el progreso y actualizar tu trabajo.",
+      "pasos": [
+        "project_list",
+        "project_detail"
+      ]
+    },
+    {
+      "id": "avance",
+      "narracion": "Pulsa Registrar avance. Completa Hito, Notas y Progreso general. Revisa la Fecha y pulsa Guardar avance. El hito queda en la Bitácora de avances.",
+      "pasos": [
+        "milestone_form",
+        "milestone_save"
+      ]
+    },
+    {
+      "id": "tarea",
+      "narracion": "En la bitácora, pulsa Agregar tarea. Escribe qué hay que hacer y pulsa Agregar tarea para que aparezca como pendiente.",
+      "pasos": [
+        "task_form",
+        "task_save"
+      ]
+    },
+    {
+      "id": "integrante",
+      "narracion": "En Integrantes, escribe el Correo del emprendedor registrado y pulsa Agregar integrante. El nombre se agrega al expediente.",
+      "pasos": [
+        "member_form",
+        "member_save"
+      ]
+    },
+    {
+      "id": "documento",
+      "narracion": "En Documentos del proyecto, pulsa Subir documento. Elige un PDF o Word de hasta cinco megabytes y pulsa Enviar a revisión. Puedes consultar su estado en el expediente.",
+      "pasos": [
+        "document_form",
+        "document_save"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "archivo": "05_coordinacion_gestion.mp4",
+  "escenas": [
+    {
+      "id": "sesión",
+      "narracion": "Entra con una cuenta de Coordinación para abrir el Panel de coordinación. En Proyectos, elige Seguimiento.",
+      "pasos": [
+        "open_login",
+        "enter_admin",
+        "admin_tracking"
+      ]
+    },
+    {
+      "id": "expediente",
+      "narracion": "Busca un proyecto y pulsa Ver. En el expediente puedes consultar su avance, los documentos y el historial. Usa Guardar seguimiento cuando actualices sus datos.",
+      "pasos": [
+        "admin_project_detail",
+        "admin_project_followup"
+      ]
+    },
+    {
+      "id": "solicitudes",
+      "narracion": "En Personas, abre Solicitudes y pulsa Revisar. Lee el formato de ingreso. Puedes aprobar la propuesta o rechazarla con un motivo y los ajustes solicitados.",
+      "pasos": [
+        "admin_requests",
+        "admin_request_detail"
+      ]
+    },
+    {
+      "id": "eventos",
+      "narracion": "En Actividades, abre Eventos. Usa Nuevo evento para programar una actividad o Editar para ajustar el cupo, las fechas o el diploma de inscripción.",
+      "pasos": [
+        "admin_events",
+        "admin_event_edit",
+        "admin_event_diploma"
+      ]
+    },
+    {
+      "id": "asistencia",
+      "narracion": "En la pestaña Inscripciones, selecciona el evento. Confirmar asistencia se habilita al iniciar la actividad y permite emitir la constancia.",
+      "pasos": [
+        "admin_event_roster"
+      ]
+    },
+    {
+      "id": "reportes",
+      "narracion": "En Reportes, elige Estadísticas. Filtra por Mes de inscripción, Evento, Género o Carrera y pulsa Exportar Excel. En Proyectos, Emprendedores y Avances también puedes exportar CSV.",
+      "pasos": [
+        "admin_reports",
+        "admin_report_filters",
+        "admin_report_export"
+      ]
+    },
+    {
+      "id": "usuarios",
+      "narracion": "En Personas, entra a Usuarios. Usa Buscar usuario para localizar una cuenta. Con Nuevo usuario puedes capturar el nombre, correo, contraseña inicial y rol.",
+      "pasos": [
+        "admin_users",
+        "admin_user_form"
+      ]
+    }
+  ]
+}

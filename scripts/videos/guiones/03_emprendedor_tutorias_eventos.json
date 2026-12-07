@@ -1,0 +1,55 @@
+{
+  "archivo": "03_emprendedor_tutorias_eventos.mp4",
+  "escenas": [
+    {
+      "id": "sesión",
+      "narracion": "Entra al portal con tu cuenta de Emprendedor. Abre Tutorías y selecciona Agendar.",
+      "pasos": [
+        "open_login",
+        "enter_student",
+        "tutoring_open"
+      ]
+    },
+    {
+      "id": "tutoría",
+      "narracion": "Elige un horario disponible y pulsa Confirmar tutoría. Verás la confirmación y podrás volver a consultarla en Mis tutorías.",
+      "pasos": [
+        "tutoring_choose",
+        "tutoring_book"
+      ]
+    },
+    {
+      "id": "evento",
+      "narracion": "Consulta las actividades desde Eventos en el sitio público. En el portal con sesión, abre Eventos y pulsa Inscribirme en la actividad gratuita de tu interés.",
+      "pasos": [
+        "public_events",
+        "student_event_open",
+        "student_event_modal"
+      ]
+    },
+    {
+      "id": "inscripción",
+      "narracion": "En este evento de Incubadora puedes indicar tu Carrera, Género y Número de control, si aplica. Pulsa Confirmar inscripción y abre Mis inscripciones.",
+      "pasos": [
+        "student_event_data",
+        "student_event_register",
+        "student_registrations"
+      ]
+    },
+    {
+      "id": "diploma",
+      "narracion": "Si el evento emite un diploma al confirmar la inscripción, aparece Descargar diploma PDF. La constancia de asistencia aparece cuando coordinación confirma tu asistencia.",
+      "pasos": [
+        "student_diploma"
+      ]
+    },
+    {
+      "id": "innovación",
+      "narracion": "En InnovaTec ene eme puedes explorar Certamen y los demás programas. En Registros encontrarás tus propuestas y su seguimiento.",
+      "pasos": [
+        "innovation_open",
+        "innovation_records"
+      ]
+    }
+  ]
+}
