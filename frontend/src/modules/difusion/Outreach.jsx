@@ -192,24 +192,6 @@ function OrganigramaVinculacion() {
       </div>
 
       <p className="organigrama-legend">★ Personal con plaza administrativa</p>
-
-      <figure className="organigrama-original">
-        <figcaption>
-          Organigrama institucional original · Agosto de 2026
-        </figcaption>
-        <a
-          href={organigramaImage}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Abrir el organigrama institucional original"
-        >
-          <img
-            src={organigramaImage}
-            alt="Organigrama del Departamento de Gestión Tecnológica y Vinculación del Instituto Tecnológico de Saltillo, agosto de 2026"
-            loading="lazy"
-          />
-        </a>
-      </figure>
     </section>
   );
 }
