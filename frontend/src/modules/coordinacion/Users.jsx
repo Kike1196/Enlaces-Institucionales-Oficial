@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { usePortal } from '../../shared/portal/PortalContext.jsx';
+import { errorMessage, usePortal } from '../../shared/portal/PortalContext.jsx';
+import api from '../../shared/api/client.js';
 import { roleNames, specialties, uid } from '../../shared/portal/data.js';
 import { Form, Badge, Field, Heading, Modal, Panel, Table, formValues } from '../../shared/portal/ui.jsx';
 
 
 export function Users() {
-  const { data, user, update, remove, notify } = usePortal();
+  const { data, user, preview, update, remove, notify } = usePortal();
+  const [recovering, setRecovering] = useState(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
   const [editing, setEditing] = useState(null);
@@ -19,11 +21,47 @@ export function Users() {
     if (values.rol !== 'estudiante' && data.projects.some(p => p.owner === editing.id)) { setError('Este usuario tiene proyectos asociados; conserva su rol de Emprendedor.'); return; }
     if (!await update('users', { ...values, correo: values.correo.trim(), id: editing.id || uid() })) return; setEditing(null); setError(''); notify('Cuenta guardada.');
   }
-  return <><Heading eyebrow="COORDINACIÓN / USUARIOS" title="Usuarios registrados" description="Las personas que forman parte de nuestra comunidad." action={<button className="button" onClick={() => { setEditing({}); setError(''); }}>+ Nuevo usuario</button>} /><Panel><div className="filters"><Field label="Buscar usuario" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nombre o correo…" /><Field label="Rol" value={filter} onChange={e => setFilter(e.target.value)}><option value="">Todos los roles</option>{Object.entries(roleNames).map(([id, name]) => <option value={id} key={id}>{name}</option>)}</Field></div><Table headings={['Nombre', 'Correo', 'Rol', 'Especialidad', 'Acciones']} empty={!rows.length}>{rows.map(u => <tr key={u.id}><td><strong>{u.nombre}</strong></td><td>{u.correo}</td><td><Badge>{roleNames[u.rol]}</Badge></td><td>{u.especialidad || '—'}</td><td><div className="row"><button className="text-button" onClick={() => { setEditing(u); setError(''); }}>Editar</button><button className="text-button danger" disabled={u.id === user?.id} onClick={() => setDeleting(u)}>Eliminar</button></div></td></tr>)}</Table><p className="helper">Las cuentas con historial asociado se conservan. No puedes eliminar tu propia cuenta.</p></Panel>
+  return <><Heading eyebrow="COORDINACIÓN / USUARIOS" title="Usuarios registrados" description="Las personas que forman parte de nuestra comunidad." action={<button className="button" onClick={() => { setEditing({}); setError(''); }}>+ Nuevo usuario</button>} /><Panel><div className="filters"><Field label="Buscar usuario" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nombre o correo…" /><Field label="Rol" value={filter} onChange={e => setFilter(e.target.value)}><option value="">Todos los roles</option>{Object.entries(roleNames).map(([id, name]) => <option value={id} key={id}>{name}</option>)}</Field></div><Table headings={['Nombre', 'Correo', 'Rol', 'Especialidad', 'Acciones']} empty={!rows.length}>{rows.map(u => <tr key={u.id}><td><strong>{u.nombre}</strong></td><td>{u.correo}</td><td><Badge>{roleNames[u.rol]}</Badge></td><td>{u.especialidad || '—'}</td><td><div className="row"><button className="text-button" onClick={() => { setEditing(u); setError(''); }}>Editar</button>{!preview && u.id !== user?.id && (u.rol !== 'admin' || user?.gestiona_accesos) && <button className="text-button" onClick={() => setRecovering(u)}>Generar código de recuperación</button>}<button className="text-button danger" disabled={u.id === user?.id} onClick={() => setDeleting(u)}>Eliminar</button></div></td></tr>)}</Table><p className="helper">Las cuentas con historial asociado se conservan. No puedes eliminar tu propia cuenta.</p></Panel>
+    {recovering && <RecoveryModal account={recovering} onClose={() => setRecovering(null)} />}
     {editing && <Modal title={editing.id ? 'Editar usuario' : 'Nuevo usuario'} onClose={() => setEditing(null)}><Form className="form-stack" onSubmit={save}><Field label="Nombre completo" name="nombre" required maxLength={160} defaultValue={editing.nombre} /><Field label="Correo" name="correo" type="email" required defaultValue={editing.correo} /><Field label={editing.id ? "Nueva contraseña (opcional)" : "Contraseña inicial"} name="password" type="password" required={!editing.id} minLength={8} autoComplete="new-password" /><Field label="Rol" name="rol" defaultValue={editing.rol || 'estudiante'}>{Object.entries(roleNames).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Field><Field label="Especialidad" name="especialidad" defaultValue={editing.especialidad || ''}><option value="">Sin especialidad</option>{[...new Set([...specialties, ...data.users.map(u => u.especialidad).filter(Boolean)])].map(s => <option key={s}>{s}</option>)}</Field>{error && <p className="error" role="alert">{error}</p>}<button className="button">Guardar usuario</button></Form></Modal>}
     {deleting && <Modal title="Eliminar usuario" onClose={() => setDeleting(null)}>{data.projects.some(p => p.owner === deleting.id) || data.registrations.some(r => r.user === deleting.id) || data.payments.some(p => p.user === deleting.id) ? <><p>Este usuario tiene proyectos, inscripciones o pagos asociados. Conserva su ficha para mantener el historial.</p><button className="button secondary" onClick={() => setDeleting(null)}>Volver</button></> : <><p>¿Eliminar a {deleting.nombre} de la incubadora?</p><div className="form-actions"><button className="button secondary" onClick={() => setDeleting(null)}>Cancelar</button><button className="button" onClick={async () => { if (await remove('users', deleting.id)) setDeleting(null); }}>Eliminar</button></div></>}</Modal>}
   </>;
 }
+function RecoveryModal({ account, onClose }) {
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function generate(event) {
+    event.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/admin/usuarios/${account.id}/recuperacion`, {
+        identidad_verificada: true,
+      });
+      setResult(data);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <Modal title="Código de recuperación" onClose={() => { if (!busy) onClose(); }}>
+    <p><strong>{account.nombre}</strong> · {account.correo}</p>
+    {result ? <>
+      <p role="status">Código <strong>{result.codigo}</strong>. Vence en {result.vigencia_minutos} minutos y se usa una sola vez.</p>
+      <p>Entrégalo a la persona verificada por un canal autorizado. El código solo se muestra aquí.</p>
+      <button className="button" type="button" onClick={onClose}>Cerrar</button>
+    </> : <Form className="form-stack" onSubmit={generate} busy={busy}>
+      <label><input type="checkbox" required /> Confirmo que verifiqué la identidad de la persona según el procedimiento del Instituto.</label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="button" type="submit" disabled={busy}>{busy ? 'Generando…' : 'Generar código'}</button>
+    </Form>}
+  </Modal>;
+}
+
 export function Roles() {
   const { data } = usePortal();
   return <><Heading eyebrow="COORDINACIÓN / ROLES" title="Roles y permisos" description="Permisos aplicados por el servidor a cada cuenta." /><Panel><Table headings={['Rol', 'Descripción', 'Permisos generales']}>{data.roles.map(r => <tr key={r.id}><td><strong>{r.nombre}</strong></td><td>{r.descripcion}</td><td>{r.permisos}</td></tr>)}</Table><p className="helper">Asigna estos roles desde Usuarios. El catálogo define los accesos disponibles en la aplicación.</p></Panel></>;

@@ -26,6 +26,33 @@ from app.models import Usuario, RolUsuario
 
 
 class PortalTest(unittest.TestCase):
+    def test_assisted_password_recovery_requires_coordinator_and_consumes_code(self):
+        user = self.create_user("assisted_recovery")
+        email = user["correo"]
+        previous_session = self.login(email)
+        coordinator = self.login("admin@example.com")
+        issue = f"/admin/usuarios/{user['id']}/recuperacion"
+        approval = {"identidad_verificada": True}
+        self.request("POST", issue, approval, status=401)
+        self.request("POST", issue, approval, previous_session, status=403)
+        self.request("POST", issue, {}, coordinator, status=422)
+        issued = self.request("POST", issue, approval, coordinator, status=201)
+        self.assertEqual(issued["vigencia_minutos"], 10)
+        self.request("POST", issue, approval, coordinator, status=429)
+
+        confirm = "/auth/recuperacion/confirmar"
+        change = {"correo": email.upper(), "codigo": issued["codigo"], "password": "NewTestPass2026!"}
+        self.request("POST", confirm, change, status=401)
+        change["metodo"] = "coordinacion"
+        self.request("POST", confirm, change, status=204, binary=True)
+        self.request("POST", confirm, change, status=401)
+        self.request("GET", "/portal/state", token=previous_session, status=401)
+        self.request("POST", "/auth/login", {"correo": email, "password": "TestPass2026!"}, status=401)
+        fresh_session = self.request("POST", "/auth/login", {
+            "correo": email, "password": change["password"],
+        })["access_token"]
+        self.request("GET", "/portal/state", token=fresh_session)
+
     def test_zzz_event_diplomas_follow_confirmed_registration_and_keep_issued_version(self):
         from PIL import Image
         from app.models import Pago, PerfilAcceso

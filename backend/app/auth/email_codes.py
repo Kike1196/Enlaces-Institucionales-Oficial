@@ -16,6 +16,7 @@ from app.models.usuario import CodigoCuenta
 
 EXPIRATION = timedelta(minutes=10)
 RESEND_INTERVAL = timedelta(minutes=1)
+ASSISTED_RECOVERY = "assisted"
 logger = logging.getLogger(__name__)
 
 
@@ -90,7 +91,7 @@ def code_digest(user, purpose, issued_at, code):
     return hmac.digest(settings.jwt_secret.encode(), value.encode(), "sha256").hex()
 
 
-def issue_code(db, user, purpose):
+def prepare_code(db, user, purpose):
     # Callers lock the user row to serialize all requests for this account.
     now = datetime.now(timezone.utc)
     challenge = db.get(CodigoCuenta, (user.id, purpose))
@@ -105,6 +106,13 @@ def issue_code(db, user, purpose):
     challenge.issued_at = now
     challenge.attempts_left = 5
     challenge.auth_version = user.auth_version
+    return code
+
+
+def issue_code(db, user, purpose):
+    code = prepare_code(db, user, purpose)
+    if code is None:
+        return
     send_code(user.correo.strip(), purpose, code)
     db.commit()
 

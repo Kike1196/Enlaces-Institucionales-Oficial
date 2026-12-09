@@ -10,7 +10,7 @@ from app.schemas.usuario import (
     TokenResponse, UsuarioCreate, UsuarioOut, VerificarCodigo,
 )
 from app.config import settings
-from app.auth.email_codes import consume_code, issue_code, require_mail
+from app.auth.email_codes import ASSISTED_RECOVERY, consume_code, issue_code, require_mail
 from app.auth.security import hash_password, verify_password, create_access_token, get_current_user
 from app.auth.rate_limit import login_attempt, public_attempt
 
@@ -100,7 +100,9 @@ def solicitar_recuperacion(datos: CorreoCuenta, request: Request, tasks: Backgro
 def confirmar_recuperacion(datos: RecuperarPassword, db: Session = Depends(get_db)):
     login_attempt(f"recovery-verification:{datos.correo}")
     user = account(db, datos.correo, lock=True)
-    consume_code(db, user, "recovery", datos.codigo)
+    purpose = ASSISTED_RECOVERY if datos.metodo == "coordinacion" else "recovery"
+    consume_code(db, user, purpose, datos.codigo)
+    db.info["actor_id"] = user.id
     user.password_hash = hash_password(datos.password)
     user.auth_version += 1
     db.commit()

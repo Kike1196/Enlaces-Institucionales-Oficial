@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.usuario import RolUsuario
@@ -60,7 +61,11 @@ class PasswordNuevo(RequestInput):
 
 
 class RecuperarPassword(VerificarCodigo, PasswordNuevo):
-    pass
+    metodo: Literal["correo", "coordinacion"] = "correo"
+
+
+class AutorizarRecuperacion(RequestInput):
+    identidad_verificada: Literal[True]
 
 
 class CambiarPassword(PasswordNuevo):

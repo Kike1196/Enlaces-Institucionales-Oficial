@@ -1,10 +1,15 @@
-from fastapi import APIRouter, Depends
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Response
 from app.auth.security import get_current_user, require_role
+from app.auth.email_codes import ASSISTED_RECOVERY, EXPIRATION, prepare_code
+from app.auth.rate_limit import login_attempt
 from app.models.usuario import RolUsuario
 from app.models import Proyecto, Usuario, Evento, EquipoInnovaTec
-from app.access import department, has_department_access
+from app.access import department, has_department_access, require_manager
 from app.modules.compartido.documents import download_response
-from app.modules.compartido.services import fail
+from app.modules.compartido.services import fail, record
+from app.schemas.usuario import AutorizarRecuperacion
 from app.modules.coordinacion.event_reports import EXCEL_MIME, EventReportFilters, event_stats, export_event_stats
 from app.database import get_db
 from sqlalchemy import select, func
@@ -16,6 +21,25 @@ router = APIRouter(
     dependencies=[Depends(require_role(RolUsuario.admin))],
 )
 
+
+@router.post("/usuarios/{usuario_id}/recuperacion", status_code=201)
+def autorizar_recuperacion(
+    usuario_id: UUID, datos: AutorizarRecuperacion, response: Response,
+    db: Session = Depends(get_db), coordinator: Usuario = Depends(get_current_user),
+):
+    login_attempt(f"assisted-recovery:{coordinator.id}")
+    user = record(db, Usuario, usuario_id, lock=True)
+    if user.id == coordinator.id:
+        fail("Solicita el código a otra persona autorizada de Coordinación.", 403)
+    if user.rol == RolUsuario.admin:
+        require_manager(db, coordinator)
+    code = prepare_code(db, user, ASSISTED_RECOVERY)
+    if code is None:
+        raise HTTPException(429, "Espera un minuto antes de generar otro código.")
+
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"codigo": code, "vigencia_minutos": int(EXPIRATION.total_seconds() // 60)}
 
 
 @router.get("/dashboard")
