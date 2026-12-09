@@ -42,8 +42,8 @@ class PortalTest(unittest.TestCase):
 
         confirm = "/auth/recuperacion/confirmar"
         change = {"correo": email.upper(), "codigo": issued["codigo"], "password": "NewTestPass2026!"}
-        self.request("POST", confirm, change, status=401)
-        change["metodo"] = "coordinacion"
+        self.request("POST", "/auth/recuperacion", {"correo": email}, status=404)
+        self.request("POST", confirm, {**change, "metodo": "correo"}, status=422)
         self.request("POST", confirm, change, status=204, binary=True)
         self.request("POST", confirm, change, status=401)
         self.request("GET", "/portal/state", token=previous_session, status=401)

@@ -265,7 +265,15 @@ campus Saltillo. Revisa las notas de atribución incluidas con los assets en
 `frontend/public/brand/README.md` y las licencias de fuentes en
 `frontend/public/fonts/`.
 
-### Correo de acceso y recuperación
+### Recuperación de contraseña y verificación de acceso
+
+La recuperación funciona con un código de Coordinación. En **Usuarios**,
+Coordinación verifica la identidad y genera el código. La persona ingresa su
+correo registrado y el código en **¿Olvidaste tu contraseña?**. El código vence
+en diez minutos y admite cinco intentos. Restablecer la contraseña cierra las
+sesiones previas.
+
+Para la verificación opcional del inicio de sesión, configura un servicio de correo.
 
 En Render puedes enviar por HTTPS con `SENDGRID_API_KEY` y
 `SENDGRID_FROM` (remitente verificado en SendGrid). Configura ambas variables en
@@ -278,11 +286,9 @@ gestor de secretos del despliegue. La conexión usa TLS implícito por defecto
 (puerto 465). Si tu proveedor usa STARTTLS, configura
 `SMTP_STARTTLS=true` y el puerto indicado por el proveedor.
 
-Ejecuta `alembic upgrade head` y verifica la entrega de un código de
-recuperación a una cuenta de prueba. Después activa `EMAIL_LOGIN_REQUIRED=true`
-para exigir un código en cada inicio de sesión. Ambos flujos usan el correo
-registrado en la cuenta. El código vence en diez minutos y admite cinco
-intentos. Cambiar o restablecer la contraseña cierra las sesiones previas.
+Ejecuta `alembic upgrade head` y activa `EMAIL_LOGIN_REQUIRED=true` en el entorno
+de pruebas para verificar la entrega de un código de inicio de sesión al correo
+registrado antes de habilitar la opción en producción.
 
 El portal enlaza el aviso integral publicado por TecNM desde
 `/aviso-de-privacidad`. En **Catálogo → Privacidad e inactividad** se guarda

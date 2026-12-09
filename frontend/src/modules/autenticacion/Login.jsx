@@ -10,9 +10,7 @@ const titles = {
   login: 'Bienvenido de vuelta',
   code: 'Verifica tu inicio de sesión',
   recovery: 'Recupera tu contraseña',
-  email: 'Recupera tu contraseña por correo',
   reset: 'Crea una nueva contraseña',
-  assistedReset: 'Crea una nueva contraseña',
   change: 'Cambia tu contraseña',
 };
 
@@ -24,8 +22,8 @@ export default function Login({ change = false }) {
   const [notice, setNotice] = useState(state?.passwordChanged ? 'Tu contraseña se actualizó. Inicia sesión nuevamente.' : '');
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  const assisted = step === 'assistedReset';
-  const resetting = step === 'reset' || assisted;
+  const resetting = step === 'reset';
+  const recovering = step === 'recovery' || resetting;
   const newPassword = resetting || step === 'change';
 
   function show(next) {
@@ -44,12 +42,6 @@ export default function Login({ change = false }) {
     }
     setBusy(true);
     try {
-      if (step === 'email') {
-        const { data } = await api.post('/auth/recuperacion', { correo });
-        show('reset');
-        setNotice(data.mensaje);
-        return;
-      }
       if (newPassword) {
         if (step === 'change') {
           await api.post('/auth/password', {
@@ -58,7 +50,6 @@ export default function Login({ change = false }) {
         } else {
           await api.post('/auth/recuperacion/confirmar', {
             correo, codigo: values.codigo, password: values.password,
-            metodo: assisted ? 'coordinacion' : 'correo',
           });
         }
         localStorage.removeItem('access_token');
@@ -98,15 +89,14 @@ export default function Login({ change = false }) {
             : <Link className="auth-home" to="/">Volver al inicio</Link>}
         </div>
         <section className="auth-card">
-          <h1 className="font-display text-2xl text-guinda-dark mb-6">{titles[step]}</h1>
+          <h1 className={`font-display text-2xl text-guinda-dark mb-6${recovering ? ' text-center' : ''}`}>{titles[step]}</h1>
           {notice && <p role="status">{notice}</p>}
-          {step === 'recovery' ? <div className="form-stack">
+          {step === 'recovery' ? <div className="auth-recovery-actions">
             <p>Solicita un código a Coordinación e indica el correo registrado en tu cuenta. Coordinación verificará tu identidad antes de entregarte el código.</p>
-            <Link to="/contacto">Consultar el contacto de Coordinación</Link>
-            <button className="button" type="button" onClick={() => show('assistedReset')}>Ya tengo un código de Coordinación</button>
-            <button className="text-button" type="button" onClick={() => show('email')}>Solicitar un código por correo</button>
+            <Link className="button" to="/contacto">Consultar el contacto de Coordinación</Link>
+            <button className="button" type="button" onClick={() => show('reset')}>Ya tengo un código de Coordinación</button>
           </div> : <Form key={step} onSubmit={submit} busy={busy} className="form-stack">
-            {(step === 'login' || step === 'email' || assisted) && (
+            {(step === 'login' || resetting) && (
               <Field label="Correo de tu cuenta" id="correo" name="correo" type="email" maxLength={254}
                 autoComplete="username" required value={correo} onChange={e => setCorreo(e.target.value)} />
             )}
@@ -125,16 +115,16 @@ export default function Login({ change = false }) {
                 minLength={8} maxLength={72} autoComplete="new-password" required />
             </>}
             {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-            <button type="submit" className="button" disabled={busy}>
+            <button type="submit" className={resetting ? 'button auth-recovery-submit' : 'button'} disabled={busy}>
               {busy ? 'Procesando…' : ({
-                login: 'Iniciar sesión', code: 'Verificar código', email: 'Enviar código',
-                reset: 'Restablecer contraseña', assistedReset: 'Restablecer contraseña', change: 'Guardar contraseña',
+                login: 'Iniciar sesión', code: 'Verificar código',
+                reset: 'Restablecer contraseña', change: 'Guardar contraseña',
               })[step]}
             </button>
           </Form>}
-          {!change && <div className="row mt-6">
+          {!change && <div className="auth-recovery-actions mt-6">
             {step === 'login' ? <>
-              <button className="text-button" type="button" disabled={busy} onClick={() => show('recovery')}>
+              <button className="button" type="button" disabled={busy} onClick={() => show('recovery')}>
                 ¿Olvidaste tu contraseña?
               </button>
               <Link to="/registro">Crear cuenta</Link>
@@ -142,8 +132,8 @@ export default function Login({ change = false }) {
               <button className="text-button" type="button" disabled={busy} onClick={() => show('login')}>
                 Volver a iniciar sesión
               </button>
-              {(resetting || step === 'email') && <button className="text-button" type="button" disabled={busy}
-                onClick={() => show('recovery')}>Opciones de recuperación</button>}
+              {resetting && <button className="button" type="button" disabled={busy}
+                onClick={() => show('recovery')}>Volver a recuperación</button>}
             </>}
           </div>}
         </section>

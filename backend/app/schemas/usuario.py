@@ -61,7 +61,7 @@ class PasswordNuevo(RequestInput):
 
 
 class RecuperarPassword(VerificarCodigo, PasswordNuevo):
-    metodo: Literal["correo", "coordinacion"] = "correo"
+    metodo: Literal["coordinacion"] = "coordinacion"
 
 
 class AutorizarRecuperacion(RequestInput):

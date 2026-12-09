@@ -182,6 +182,21 @@
   background: var(--color-surface);
   padding: var(--space-4);
 }
+.auth-recovery-actions,
+.auth-recovery-submit {
+  width: min(100%, 22rem);
+  margin-inline: auto;
+  text-align: center;
+}
+.auth-recovery-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+.auth-recovery-actions .button,
+.auth-recovery-submit {
+  min-height: 44px;
+  white-space: normal;
+}
 .auth-page input {
   border-color: var(--color-border);
   color: var(--color-ink);

@@ -1,18 +1,16 @@
-import logging
-
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from app.database import SessionLocal, get_db
+from app.database import get_db
 from app.models.usuario import Usuario, RolUsuario
 from app.schemas.usuario import (
-    CambiarPassword, CodigoRequerido, CorreoCuenta, LoginRequest, RecuperarPassword,
+    CambiarPassword, CodigoRequerido, LoginRequest, RecuperarPassword,
     TokenResponse, UsuarioCreate, UsuarioOut, VerificarCodigo,
 )
 from app.config import settings
 from app.auth.email_codes import ASSISTED_RECOVERY, consume_code, issue_code, require_mail
 from app.auth.security import hash_password, verify_password, create_access_token, get_current_user
-from app.auth.rate_limit import login_attempt, public_attempt
+from app.auth.rate_limit import login_attempt
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -77,31 +75,11 @@ def verificar_login(datos: VerificarCodigo, db: Session = Depends(get_db)):
     return token
 
 
-def enviar_recuperacion(correo):
-    with SessionLocal() as db:
-        user = account(db, correo, lock=True)
-        if user:
-            try:
-                issue_code(db, user, "recovery")
-            except HTTPException:
-                logging.getLogger(__name__).warning("No se pudo enviar un correo de recuperación.")
-
-
-@router.post("/recuperacion", status_code=202)
-def solicitar_recuperacion(datos: CorreoCuenta, request: Request, tasks: BackgroundTasks):
-    require_mail()
-    public_attempt("account-recovery", request.client.host if request.client else "unknown")
-    login_attempt(f"recovery:{datos.correo}")
-    tasks.add_task(enviar_recuperacion, datos.correo)
-    return {"mensaje": "Si el correo corresponde a una cuenta, recibirás un código."}
-
-
 @router.post("/recuperacion/confirmar", status_code=204)
 def confirmar_recuperacion(datos: RecuperarPassword, db: Session = Depends(get_db)):
     login_attempt(f"recovery-verification:{datos.correo}")
     user = account(db, datos.correo, lock=True)
-    purpose = ASSISTED_RECOVERY if datos.metodo == "coordinacion" else "recovery"
-    consume_code(db, user, purpose, datos.codigo)
+    consume_code(db, user, ASSISTED_RECOVERY, datos.codigo)
     db.info["actor_id"] = user.id
     user.password_hash = hash_password(datos.password)
     user.auth_version += 1
