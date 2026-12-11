@@ -26,6 +26,65 @@ from app.models import Usuario, RolUsuario
 
 
 class PortalTest(unittest.TestCase):
+    def test_account_deactivation_and_permanent_removal(self):
+        from app.models import AuditoriaAcceso, Avance, Documento, IntegranteProyecto, Proyecto, RegistroInicial
+
+        account = self.create_user("account_lifecycle")
+        peer = self.create_user("account_lifecycle_peer")
+        account_id, peer_id = UUID(account["id"]), UUID(peer["id"])
+        project_id, shared_id, document_id, template_id = uuid4(), uuid4(), uuid4(), uuid4()
+        engine = create_engine(self.url)
+        self.addCleanup(engine.dispose)
+        with Session(engine) as db:
+            db.add_all([
+                Proyecto(id=project_id, nombre="Proyecto personal", usuario_id=account_id),
+                Proyecto(id=shared_id, nombre="Proyecto de otra persona", usuario_id=peer_id),
+            ])
+            db.flush()
+            db.add_all([
+                Avance(project=project_id, hito="Hito", notas="", fecha=date.today()),
+                Documento(id=document_id, proyecto_id=shared_id, subido_por_id=account_id,
+                          nombre="Evidencia", tipo="otro", bucket="db", clave_archivo=str(document_id)),
+                IntegranteProyecto(proyecto_id=shared_id, usuario_id=account_id),
+                RegistroInicial(user=account_id),
+            ])
+            db.execute(text("INSERT INTO plantillas_certificado (id, nombre, departamento, creado_por) "
+                            "VALUES (:id, 'Plantilla compartida', 'incubadora', :owner)"),
+                       {"id": template_id, "owner": account_id})
+            db.commit()
+
+        token = self.login(account["correo"])
+        coordinator = self.login("admin@example.com")
+        base = f"/admin/usuarios/{account_id}"
+        self.request("PATCH", base + "/estado", {"activo": False}, token, status=403)
+        self.assertFalse(self.request("PATCH", base + "/estado", {"activo": False}, coordinator)["activo"])
+        self.request("GET", "/portal/state", token=token, status=401)
+        self.request("POST", "/auth/login", {"correo": account["correo"], "password": "TestPass2026!"}, status=401)
+        self.request("POST", base + "/recuperacion", {"identidad_verificada": True}, coordinator, status=409)
+        with Session(engine) as db:
+            self.assertIsNotNone(db.get(Proyecto, project_id))
+            self.assertIsNotNone(db.get(Documento, document_id))
+
+        self.assertTrue(self.request("PATCH", base + "/estado", {"activo": True}, coordinator)["activo"])
+        self.request("GET", "/portal/state", token=token, status=401)
+        self.login(account["correo"])
+        self.request("POST", base + "/baja-definitiva", {"correo": peer["correo"]}, coordinator, status=422)
+        self.request("POST", base + "/baja-definitiva", {"correo": account["correo"]},
+                     coordinator, status=204, binary=True)
+        with Session(engine) as db:
+            self.assertIsNone(db.get(Usuario, account_id))
+            self.assertIsNone(db.get(Proyecto, project_id))
+            self.assertIsNotNone(db.get(Proyecto, shared_id))
+            self.assertIsNone(db.get(Documento, document_id))
+            self.assertIsNone(db.get(IntegranteProyecto, (shared_id, account_id)))
+            self.assertIsNone(db.scalar(select(Avance).where(Avance.project == project_id)))
+            self.assertIsNone(db.scalar(select(RegistroInicial).where(RegistroInicial.user == account_id)))
+            template = db.execute(text("SELECT creado_por FROM plantillas_certificado WHERE id = :id"),
+                                  {"id": template_id}).one()
+            self.assertIsNone(template.creado_por)
+            audit = db.scalar(select(AuditoriaAcceso).where(AuditoriaAcceso.registro_id == str(account_id)))
+            self.assertEqual(audit.campos, ["baja_definitiva"])
+
     def test_assisted_password_recovery_requires_coordinator_and_consumes_code(self):
         user = self.create_user("assisted_recovery")
         email = user["correo"]

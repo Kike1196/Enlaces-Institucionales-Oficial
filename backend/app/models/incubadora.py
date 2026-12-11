@@ -89,7 +89,7 @@ class AtencionIncubadora(Identified, Base):
     resultado = Column(String(3000), nullable=False, default='', server_default='')
     siguiente_accion = Column(String(3000), nullable=False, default='', server_default='')
     evidencia_esperada = Column(String(1000), nullable=False, default='', server_default='')
-    registrado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'), nullable=False)
+    registrado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'))
     creado_en = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
@@ -153,7 +153,7 @@ class CalculoEconomico(Identified, Base):
     entradas = Column(JSON, nullable=False)
     resultados = Column(JSON, nullable=False)
     semaforo = Column(String(12), nullable=False)
-    creado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'), nullable=False)
+    creado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'))
     creado_en = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
@@ -179,7 +179,7 @@ class TareaRutaEmprendedora(Identified, Base):
     revisado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'))
     version = Column(Integer, nullable=False, default=0, server_default='0')
     historial = Column(JSON, nullable=False, default=list, server_default='[]')
-    creado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'), nullable=False)
+    creado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'))
     creado_en = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
@@ -206,5 +206,5 @@ class CanalizacionRutaEmprendedora(Identified, Base):
     estado = Column(String(20), nullable=False, default='Abierta', server_default='Abierta')
     version = Column(Integer, nullable=False, default=0, server_default='0')
     historial = Column(JSON, nullable=False, default=list, server_default='[]')
-    creado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'), nullable=False)
+    creado_por = Column(UUID(as_uuid=True), ForeignKey('usuarios.id'))
     creado_en = Column(DateTime(timezone=True), nullable=False, server_default=func.now())

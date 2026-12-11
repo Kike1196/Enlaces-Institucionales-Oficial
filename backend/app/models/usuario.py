@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, String, DateTime, Enum, Integer, ForeignKey, Index, func, column, CheckConstraint
+from sqlalchemy import Boolean, Column, String, DateTime, Enum, Integer, ForeignKey, Index, func, column, CheckConstraint, true
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
@@ -25,6 +25,7 @@ class Usuario(Base):
     correo = Column(String, unique=True, nullable=False, index=True)
     password_hash = Column(String, nullable=False)
     auth_version = Column(Integer, nullable=False, default=0, server_default="0")
+    activo = Column(Boolean, nullable=False, default=True, server_default=true())
     rol = Column(Enum(RolUsuario), nullable=False)
     creado_en = Column(DateTime, default=datetime.utcnow)
 

@@ -60,7 +60,7 @@ def save_appointments(db, user, key, values, row, payload, new, collection):
         if values["estatus"] != "Confirmada" or has_started(slot.fecha, slot.inicio):
             fail("Selecciona un horario vigente.")
         coordinator = record(db, Usuario, slot.coordinador)
-        if coordinator.rol != RolUsuario.admin:
+        if coordinator.rol != RolUsuario.admin or not coordinator.activo:
             fail("El coordinador de este horario ya no está disponible.", 409)
         if db.scalar(select(Tutoria.id).where(Tutoria.slot == slot.id, Tutoria.estatus == "Confirmada").limit(1)):
             fail("El horario ya fue reservado.", 409)

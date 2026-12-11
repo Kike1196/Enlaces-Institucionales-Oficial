@@ -55,7 +55,7 @@ def token_for(user):
 def login(datos: LoginRequest, db: Session = Depends(get_db)):
     login_attempt(datos.correo)
     user = account(db, datos.correo, lock=settings.email_login_required)
-    if not user or not verify_password(datos.password, user.password_hash):
+    if not user or not user.activo or not verify_password(datos.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
 
     if settings.email_login_required:

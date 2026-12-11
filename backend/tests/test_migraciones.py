@@ -113,7 +113,7 @@ class MigracionesTest(unittest.TestCase):
                     "configuracion_incubadora.plantillas_ruta",
                     "atenciones_incubadora.evidencia_esperada",
                 })
-                self.assertEqual(connection.scalar(text("SELECT version_num FROM alembic_version")), "df057ebf278a")
+                self.assertEqual(connection.scalar(text("SELECT version_num FROM alembic_version")), "b74b93bdef20")
         finally:
             if engine is not None:
                 engine.dispose()

@@ -16,7 +16,7 @@ export function availableSlots(data, userId, now = new Date()) {
   const own = data.appointments.filter(a => a.user === userId && a.estatus === 'Confirmada')
     .map(a => data.slots.find(s => s.id === a.slot)).filter(Boolean);
   return data.slots.filter(s => !hasStarted(s.fecha, s.inicio, now) && !s.reservado
-    && data.users.some(u => u.id === s.coordinador && u.rol === 'admin')
+    && data.users.some(u => u.id === s.coordinador && u.rol === 'admin' && u.activo !== false)
     && !data.appointments.some(a => a.slot === s.id && a.estatus === 'Confirmada')
     && !own.some(other => other.fecha === s.fecha && other.inicio < s.fin && other.fin > s.inicio))
     .sort((a, b) => `${a.fecha}T${a.inicio}`.localeCompare(`${b.fecha}T${b.inicio}`));

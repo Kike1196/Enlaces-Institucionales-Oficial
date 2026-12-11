@@ -118,7 +118,7 @@ def issue_code(db, user, purpose):
 
 
 def consume_code(db, user, purpose, code):
-    challenge = db.get(CodigoCuenta, (user.id, purpose)) if user else None
+    challenge = db.get(CodigoCuenta, (user.id, purpose)) if user and user.activo else None
     if (
         challenge
         and challenge.auth_version == user.auth_version

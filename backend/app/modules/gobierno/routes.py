@@ -61,7 +61,10 @@ def save_profile(key: UUID, payload: PerfilInput, db: Session = Depends(get_db),
     if person.rol == RolUsuario.admin and payload.departamento == 'institucional' and payload.perfil != 'administrador':
         fail('El acceso institucional requiere el perfil Administrador.', 422)
     if row and row.perfil == 'administrador' and payload.perfil != 'administrador':
-        others = db.scalar(select(func.count()).select_from(PerfilAcceso).where(PerfilAcceso.perfil == 'administrador', PerfilAcceso.usuario_id != key))
+        others = db.scalar(select(func.count()).select_from(PerfilAcceso)
+                           .join(Usuario, Usuario.id == PerfilAcceso.usuario_id)
+                           .where(PerfilAcceso.perfil == 'administrador',
+                                  PerfilAcceso.usuario_id != key, Usuario.activo.is_(True)))
         if not others:
             fail('Conserva al menos un Administrador activo.', 409)
     if row is None:
